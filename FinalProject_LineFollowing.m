@@ -1,23 +1,16 @@
 %%%%%%%%%%%%%
 % ECE 3610
-% LAB 12 -- PID-Based Line Following
+% Spring 2025 Final Project
 %%%%%%%%%%%%%
 
 %%%%%%%%%%%%%
-% In this lab, you will be working in teams to create a PID feedback loop
-% and use it to tune a robot to smoothly follow a black line on a white
-% background. Line following will be a core part of your final project, so
-% it's good to get some experience with it early!
+% *** Abstract of this code comes here ***
 %
-% Deliverables:
-%   - Demonstrate that your robot accurately and smoothly follows a 
-%     provided line without losing tracking.
-%%%%%%%%%%%%%%
+% Robot used in this project: 'R8'
+%
+% Please double check with the wiring before connecting Arduino to power.
+%%%%%%%%%%%%%
 
-%% WIRING
-% This lab has lots of wiring! Be sure to check out the wiring diagram on
-% Canvas to map all of the wires where they need to go. Double check this
-% before connecting the Arduino to power.
 
 %% 1. CONNECT TO YOUR NANOBOT
 %  Remember to replace the first input argument with text corresponding to
@@ -27,29 +20,28 @@
 
 clc
 clear all
-nb = nanobot('COM3', 115200, 'serial');
+nb = nanobot('COM11', 115200, 'serial');
 
-%% 2. RECORD WHICH ROBOT YOU'RE USING 
-% From now on (for the final project), your group will use the same robot 
-% for consistency.  Record here which robot you are using for future 
-% reference.
 
-% ROBOT = '?'
+%% INITIALIZING COMPONENTS & VARIABLE DEFINITION
+% Section for initializing components for reading analog & digital inputs.
+% The order of initializing will be:
+% 1. Two ultrasonic sensors
+% 2. RGB color detection sesnor
+% 3. Calibration with white/black background (6 reflectance values will
+% be read)
+% (Add more if needed)
+
+% Initizaliztion code comes here
+%
+
+% Define variables here
+% 
+
 
 %% 3.  TEST IF ROBOT GOES STRAIGHT (NO LINE FOLLOWING YET)
-% First, make sure the battery pack is plugged in and is on.  If the
-% battery has sufficient charge, the red lights under the sensing array
-% should be on.
-%
-% Note that there is an emergency shutoff section at the end of the code 
-% that you can use if needed.
-%
-% Your motors may not turn at the same rate when fed the same duty
-% cycle, meaning your robot will constantly drift to one side, which can
-% make tuning difficult. To combat this, find a factor mOffScale that 
-% roughly makes your robot go in a straight line. Apply this value later 
-% to the control signal of the stronger/weaker motor to even out the speed 
-% difference.
+
+% Section 3~5 will be testing line tracking with previous lab code.
 
 mOffScale = 1.15; % Start with 1 so both motors have same duty cycle.
 
@@ -76,6 +68,7 @@ while toc < 3
 end
 nb.setMotor(1, 0);
 nb.setMotor(2, 0);
+
 
 %% 4.  CALIBRATE THE SENSOR VALUES 
 % The values provided by the sensor array at the front of the robot will 
@@ -110,6 +103,7 @@ fprintf('Min Reflectance - one: %.2f, two: %.2f, three: %.2f four: %.2f five: %.
                                              % values for each sensor for
                                              % future reference
 
+
 %% MAX REFLECTANCE VALUE CALIBRATION (all sensors over black tape)
 % First initialize the reflectance array.
 nb.initReflectance();
@@ -131,6 +125,7 @@ fprintf('Max Reflectance - one: %.2f, two: %.2f, three: %.2f four: %.2f five: %.
 %maxReflectance = ['?','?','?','?','?','?']; % Set me to max reflectance 
                                              % values for each sensor for
                                              % future reference
+
 
 %% 5.  LINE FOLLOWING PID LOOP
 % Though PID tuning can be tedious and frustrating at times, the payoff is
@@ -263,6 +258,27 @@ end
 nb.setMotor(1, 0);
 nb.setMotor(2, 0);
 
+
+%% Helper Functions
+% Need to fill out these functions
+
+%turnTillLine(): turns in place (center of mass doesn’t move) until the reflectance sensor reads a  line detected condition.
+
+%kickMotors(): briefly sets the motors to a high duty cycle before returning to modify the duty cycle in a function that calls it. Helps to break the static friction of the gearbox so that the motor can operate at lower duty cycles.
+
+%attemptCenter(): once a line is detected under the reflectance array, kicks the motors before setting them to zero and looping to slowly center the array on the line.
+
+%initAllSensors(): an all-in-one function to initialize the needed sensors that you can run once at the start of your program.
+
+%approachWall(): drives in a straight line until the front ultrasonic sensor reads below a certain value.
+
+%setMotorsToZero(): sets the motors on the robot to 0% duty cycle
+
+%allDark(): checks the reflectance array values to see if all of the values are above the threshold needed to classify as “dark.” Returns true/false.
+
+%turnOffLine(): moves the reflectance array off of a line or bar by turning in place by a certain amount or for a certain time.
+
+
 %% EMERGENCY MOTOR SHUT OFF
 % If this section doesn't turn off the motors, turn off the power switch 
 % on your motor carrier board.
@@ -270,6 +286,7 @@ nb.setMotor(2, 0);
 % Clear motors
 nb.setMotor(1, 0);
 nb.setMotor(2, 0);
+
 
 %% X. DISCONNECT
 %  Clears the workspace and command window, then
