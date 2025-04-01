@@ -126,46 +126,39 @@ nb.setMotor(2, 0);
 nb.initReflectance();
 
 %Average a few values 
-avgVals = zeros(10, 6);
+avgVals = zeros(10, 4);
 for i = 1:10
     read = nb.reflectanceRead();
     avgVals(i, 1) = read.one;
     avgVals(i, 2) = read.two;
     avgVals(i, 3) = read.three;
     avgVals(i, 4) = read.four;
-    avgVals(i, 5) = read.five;
-    avgVals(i, 6) = read.six;
 end
 minVals = [mean(avgVals(:,1)), mean(avgVals(:,2)), mean(avgVals(:,3)), ...
-    mean(avgVals(:,4)), mean(avgVals(:,5)), mean(avgVals(:,6))];
+    mean(avgVals(:,4))];
 
-fprintf('Min Reflectance - one: %.2f, two: %.2f, three: %.2f four: %.2f five: %.2f six: %.2f\n', minVals(1), minVals(2), minVals(3), minVals(4), minVals(5), minVals(6));
-%minReflectance = ['?','?','?','?','?','?']; % Set me to min reflectance 
-                                             % values for each sensor for
-                                             % future reference
+fprintf(['Min Reflectance - one: %.2f, two: %.2f, three: %.2f ' ...
+    'four: %.2f\n'], minVals(1), minVals(2), minVals(3), minVals(4));
 
 
 %% MAX REFLECTANCE VALUE CALIBRATION (all sensors over black tape)
 % First initialize the reflectance array.
 nb.initReflectance();
 
-%Average a few values
-avgVals = zeros(10, 6);
+%Average a few values 
+avgVals = zeros(10, 4);
 for i = 1:10
     read = nb.reflectanceRead();
     avgVals(i, 1) = read.one;
     avgVals(i, 2) = read.two;
     avgVals(i, 3) = read.three;
     avgVals(i, 4) = read.four;
-    avgVals(i, 5) = read.five;
-    avgVals(i, 6) = read.six;
 end
 maxVals = [mean(avgVals(:,1)), mean(avgVals(:,2)), mean(avgVals(:,3)), ...
-    mean(avgVals(:,4)), mean(avgVals(:,5)), mean(avgVals(:,6))];
-fprintf('Max Reflectance - one: %.2f, two: %.2f, three: %.2f four: %.2f five: %.2f six: %.2f\n', maxVals(1), maxVals(2), maxVals(3), maxVals(4), maxVals(5), maxVals(6));
-%maxReflectance = ['?','?','?','?','?','?']; % Set me to max reflectance 
-                                             % values for each sensor for
-                                             % future reference
+    mean(avgVals(:,4))];
+
+fprintf(['Max Reflectance - one: %.2f, two: %.2f, three: %.2f ' ...
+    'four: %.2f\n'], maxVals(1), maxVals(2), maxVals(3), maxVals(4));
 
 
 %% 5.  LINE FOLLOWING PID LOOP
@@ -197,9 +190,11 @@ mOffScale = 1.7;
 % Start small (ESPECIALLY with the reflectance values, error can range 
 % from zero to several thousand!).
 % Tip: when tuning kd, it must be the opposite sign of kp to damp
-kp = 0.007;
-ki = 0.00000001;
-kd = 0.00000001;
+kp = 0.01;
+ki = 0;
+kd = 0;
+% ki = 0.00000001;
+% kd = 0.00000001;
 
 % Basic initialization
 vals = 0;
@@ -234,11 +229,11 @@ while (toc < 5)  % Adjust me if you want to stop your line following
 
     vals = nb.reflectanceRead();
     % change from a struct to a list fo convenience
-    vals = [vals.one, vals.two, vals.three, vals.four, vals.five, vals.six];
+    vals = [vals.one, vals.two, vals.three, vals.four];
 
-    calibratedVals = zeros(6);
+    calibratedVals = zeros(4);
     % Calibrate sensor readings
-    for i = 1:6
+    for i = 1:4
         calibratedVals(i) = (vals(i) - minVals(i))/(maxVals(i) - minVals(i));
         % overwrite the calculated calibrated values if get a reading 
         % below or above minVals or maxVals, respectively
@@ -256,23 +251,21 @@ while (toc < 5)  % Adjust me if you want to stop your line following
     % where the line is detected. This is similar to the error term we used
     % in the Sensors Line Detection Milestone. (Use the calibrated values 
     % to determine the error.)
-    error = calibratedVals(1)*(-3) + calibratedVals(2)*(-2)+ calibratedVals(3)*(-1) + calibratedVals(4)*(1)+ calibratedVals(5)*(2) + calibratedVals(6)*(3);
+    error = calibratedVals(1)*(-3) + calibratedVals(2)*(-1)+ calibratedVals(3) + calibratedVals(4)*3;
 
     % Calculate I and D terms
-    integral = integral+error * dt;
+    integral = integral + error * dt;
 
     derivative = (error - prevError)/dt;
 
     % Set PID
-    control = kp*error +ki* integral + kd * derivative;
+    control = (kp * error + ki * integral + kd * derivative)/100;
 
     % STATE CHECKING - stops robot if all sensors read white (lost tracking):
     if (vals(1) < whiteThresh && ...
             vals(2) < whiteThresh && ...
             vals(3) < whiteThresh && ...
-            vals(4) < whiteThresh && ...
-            vals(5) < whiteThresh && ...
-            vals(6) < whiteThresh)
+            vals(4) < whiteThresh)
         % Stop the motors and exit the while loop
         nb.setMotor(1, 0);
         nb.setMotor(2, 0);
