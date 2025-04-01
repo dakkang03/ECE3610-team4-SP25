@@ -64,7 +64,7 @@ clear all
 nb = nanobot('COM11', 115200, 'serial');
 
 
-%% INITIALIZING COMPONENTS & VARIABLE DEFINITION
+%% INITIALIZING COMPONENTS & GLOBAL VARIABLE DEFINITION
 % Section for initializing components for reading analog & digital inputs.
 % The order of initializing will be:
 % 1. Two ultrasonic sensors
@@ -76,7 +76,7 @@ nb = nanobot('COM11', 115200, 'serial');
 % Initizaliztion code comes here
 %
 
-% Define variables here
+% Define global variables here
 % 
 
 
@@ -298,6 +298,81 @@ while (toc < 5)  % Adjust me if you want to stop your line following
 end
 nb.setMotor(1, 0);
 nb.setMotor(2, 0);
+
+
+%% Below are Pseudocodes and Helper Functions for this project
+%% Pseudocodes
+
+% 1. PID Loops
+% Setup gain variables
+% Initialize integral, previous error, and previous time terms
+% Initialize or perform calculations for targets/values your loop will be working with
+% tic
+% small delay to prevent toc from blowing up derivative term on first loop
+% begin while
+	% calculate dt based on toc and previous time
+	% update previous time
+	% take reading of data
+	% Perform conditional checking whether we want to exit the loop (e.g. read all black on reflectance array during line following)
+		% exit the loop if so, and perform any needed end behaviors (e.g. setting motors to zero)
+	% calculate error term
+	% use error to calculate/update integral and derivative terms
+	% calculate control signal based on error, integral, and derivative
+	% update previous error
+	% calculate desired setpoint quantities from control signal
+	% apply limits to setpoints if needed
+	% apply setpoint to plant (e.g. setting duty cycle for motors)
+
+
+% 2. Gesture Classification
+% initialize variable to track whether we’ve given valid input
+% define list of possible output values, in the order that the network was trained on
+% while we haven’t given valid input
+	% perform gesture classification as we had done in labs 4 and 5 (outputs index of classified output according to the output value list)
+	% let user know what was gesture was classified as, and ask to verify
+	% perform gesture classification again
+	% check if the first gesture was verified according to the second gesture.
+		% if so, set valid input variable such that we exit the loop on the next iteration
+		% if not, proceed to the next iteration of the loop
+
+
+% 3. Line Following
+% Define a motor speed compensation factor if needed
+% Set up PID loop
+	% After reading data from the necessary sensors, you should check important states for the robot (e.g. reading all black, meaning a stop was encountered, or all white, meaning you lost the line) and handle them appropriately.
+	% Error should be calculated such that the robot seeks to center the reflectance array on the line
+	% The robot should move at a specified speed forward, and use the control signal adjust the speed to each motor to turn and keep itself on the line
+
+
+% 4. Wall Following
+% (True distance-maintaining)
+% Set up PID loop
+	% Check for all black condition (made a complete circle)
+	% Calculate error as the difference between the distance you intend to follow and the measured ultrasonic distance
+	% Use prior values of error and/or motor setpoints/encoder rates to determine if the robot is reading a point in front of or behind it, and correct the control signal/motor setpoints accordingly to stabilize.
+
+% OR
+
+% (Hacky solution)
+% Move forward while reading sensors
+	% If reflectance is all black, exit loop
+	% if the side ultrasonic reading exceeds a certain value
+		% turn by a specified amount (or turn slowly, reading the ultrasonic until you read a new value greater than or equal to the current exceeded value), then proceed
+
+
+% 5. Odometry
+% (Straight-line)
+% Set up PID loop
+	% Using measurements of wheel geometry, calculate the needed encoder counts that each motor needs to go
+	% Define a default speed for the robot to move at
+	% Calculate the error as being the difference between the motor encoder rates (either countspersec or counts divided by a measured dt)
+	% Keep track of the total number of encoder counts for one or both motors and exit the loop and stop the motors once you reach the number of encoder counts needed to travel a certain distance.
+		% Alternatively, you could just drive and continue until another condition is met (e.g. the RGB sensor reads red)
+
+% (Angular)
+% Set up PID loop
+	% Using measurements of wheel geometry, calculate the needed encoder counts that each motor needs to go
+	% Similarly to the straight line case, we can monitor the encoder counts/rates until we match the needed value, or come within a certain threshold of it.
 
 
 %% Helper Functions
