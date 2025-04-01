@@ -300,8 +300,10 @@ nb.setMotor(1, 0);
 nb.setMotor(2, 0);
 
 
-%% Below are Pseudocodes and Helper Functions for this project
+%% Below are Pseudocodes and Helper Functions for this project (SHOULD FILL THESE OUT!)
 %% Pseudocodes
+
+% Think of using switch cases for below, 
 
 % 1. PID Loops
 % Setup gain variables
