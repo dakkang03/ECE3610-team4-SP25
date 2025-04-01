@@ -5,14 +5,55 @@
 
 %%%%%%%%%%%%%
 % *** Abstract of this code comes here ***
+% (Abstract content)
 %
 % Robot used in this project: 'R8'
 %
+% Make sure you are in the right folder to run the robot.
 % Please double check with the wiring before connecting Arduino to power.
+%
+%
+% ********************************************************************
+% Section 3 ~ 5 is currently from previous lab for testing the line 
+% detection & motor feedback. Please merge the code into the final code 
+% format.
+% ********************************************************************
+%
+%
+% Lastly modified: 4/1/2025
+%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%
+% List of Reserved Pins
+%
+% A0  - Reflectance sensor 1
+% A1  - Reflectance sensor 6
+% A2
+% A3
+% A4  - RGB sensor SDA
+% A5  - RGB sensor SCL
+% A6
+% ******************
+% D0
+% D1
+% D2
+% D3
+% D4
+% D5
+% D6
+% D7
+% D8  - Reflectance sensor 2
+% D9  - RESERVED BY MOTOR CARRIER
+% D10 - Reflectance sensor 3
+% D11 - Reflectance sensor 4
+% D12 - Reflectance sensor 5
+% D13
+% D14
+%
 %%%%%%%%%%%%%
 
 
-%% 1. CONNECT TO YOUR NANOBOT
+%% CONNECT TO YOUR NANOBOT
 %  Remember to replace the first input argument with text corresponding to
 %  the correct serial port you found through the Arduino IDE. Note that the
 %  clc and clear all will clear your command window and all saved
