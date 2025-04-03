@@ -40,7 +40,7 @@
 % D3
 % D4
 % D5
-% D6
+% D6  - Do not use it
 % D7
 % D8  - Reflectance sensor 2
 % D9  - RESERVED BY MOTOR CARRIER
@@ -61,7 +61,7 @@
 
 clc
 clear all
-nb = nanobot('COM11', 115200, 'serial');
+nb = nanobot('COM3', 115200, 'serial');
 
 
 %% INITIALIZING COMPONENTS & GLOBAL VARIABLE DEFINITION
@@ -338,6 +338,7 @@ nb.setMotor(2, 0);
 	% Error should be calculated such that the robot seeks to center the reflectance array on the line
 	% The robot should move at a specified speed forward, and use the control signal adjust the speed to each motor to turn and keep itself on the line
 
+%% 
 
 % 4. Wall Following
 % (True distance-maintaining)
@@ -347,6 +348,120 @@ nb.setMotor(2, 0);
 	% Use prior values of error and/or motor setpoints/encoder rates to determine if the robot is reading a point in front of or behind it, and correct the control signal/motor setpoints accordingly to stabilize.
 
 % OR
+
+
+
+%% 2. Connecting and initializing the ultrasonic rangefinder
+%  First, we need to set up the rangefinding module. Find some code in
+%  nanobot_demo.m to help you initialize the ultrasonic rangefinder. Wire
+%  up your rangefinder according to Vcc, GND, and the trigger/echo pins you
+%  selected for initialization.
+
+% Solution:
+%Initialize the ultrasonic sensor with TRIGPIN, ECHOPIN
+nb.initUltrasonic1('D3','D4')
+nb.initUltrasonic2('D5','D7')
+% front = nb.ultrasonicRead1();
+left = nb.ultrasonicRead2();
+%Take a single ultrasonic reading
+fprintf('Front dist = %0.0f\n Left dist = %0.0f\n', front,left);
+
+%% 3. Exploring the rangefinder
+% In the sections below, using your ruler, you will find the scale factor, 
+% resolution, max and min range, and linearity of your ultrasonic 
+% rangefinder. See included diagrams for help with visualizing each of 
+% these.
+
+% You will record the data by hand.  In the "Graphing custom data" section, 
+% there is an array of values representing distances along your ruler 
+% in cm.  Record the ultrasonic reading you get at a spacing of every 
+% 2 cm in a separate array.
+
+%% Reading Ultrasonic Data:
+% Use this section to record the reading at different distances
+while(true)
+    %Take a single ultrasonic reading
+    front = nb.ultrasonicRead1();
+    left = nb.ultrasonicRead2();
+    fprintf('Front dist = %0.0f   Left dist = %0.0f\n', front, left);
+    pause(0.5); % adjust me if you want faster or slower samples
+end
+
+%% Graphing Custom Data:
+dist = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30]; % in cm
+% Replace the strings below with the appropriate value measured at the
+% corresponding distance:
+val = [210, 393, 537, 718, 787, 860, 867, 878, 916, 1103, 1178, 1230, 1349, 1630, 1659];
+% For plotting your data:
+fit = polyfit(dist, val, 1);
+scatter(dist, val);
+hold on
+plot(dist, polyval(fit,dist), '-r');   % plot the regression line
+hold off
+
+%% Finding Scale Factor
+% The scale factor of our ultrasonic rangefinder can be thought of as the
+% coefficient that converts between the rangefinder's numeric output, and
+% the physical distance that the measurement corresponds to.
+% In this case, we can solve for an average scale factor by using the
+% measured values we recorded at 2 cm increments
+arraySize = size(dist, 2); 
+scaleFactorList = zeros(1, arraySize);
+for i = 1:arraySize
+    scaleFactorList(i) = val(i)/dist(i); % In [units/cm], according to array index
+end
+avgScaleFactor = mean(scaleFactorList);
+fprintf("The average scale factor is %.3f units/cm\n", avgScaleFactor);
+
+%% Finding Sensor Resolution
+% To find the resolution of your sensor, find the smallest distance change
+% that results in a reading change of your rangefinder.
+resolution = min(diff(val));
+
+%% Measuring Linearity
+% To get an estimate of the linearity of your sensor, we can use the R^2
+% value of a linear regression to get a sense of how well our rangefinder
+% correlates with a true linear response.
+% Using your scale factor, create an array of expected outputs at each
+% value of dist
+yCalc = zeros(1, arraySize);
+for i = 1:arraySize
+    %yCalc(i) = polyval(fit, dist(i)); % y(i) = m * x(i), what do m and x correspond to? 
+    yCalc(i) = avgScaleFactor*dist(i);
+end
+Rsq = 1 - sum((val - yCalc).^2)/sum((val - mean(val)).^2); % Formula for R^2
+fprintf("The R^2 value for a pure linear fit based on the scale factor is: %f\n", Rsq);
+
+%% Max and Min Range
+% These are the extreme values at which your rangefinder still measures a
+% stable value. Due to the crowded classroom with many other active
+% rangefinder pulses, measuring a stable max range could prove difficult.
+% Experiment and find out what you can get as your minimum and maximum
+% effective ranges
+minRange = 210;
+maxRange = 1736;
+
+%% 4. Varying LED intensity
+% Write code to make your LED vary its brightness based on the distance the
+% ultrasonic sensor reads.
+
+% Solution:
+nb.initUltrasonic('D8', 'D7'); % Fill in with your ultrsonic trigger and echo pins
+nb.initRGB('D12','D11','D10'); % Fill in with your RGB module pins
+while (true)
+    pulseVal = nb.ultrasonicRead();
+    cmVal = pulseVal / avgScaleFactor;
+    fprintf("Last read: %0.1f cm\n",cmVal);
+    relBright = round(((pulseVal - minRange)/(maxRange - minRange))*255); % linear interpolation based on custom data. HINT: see lab3 or lab4's use of it
+    if (relBright > 255)
+        relBright = 255;
+    elseif (relBright < 0)
+        relBright = 0;
+    end
+    nb.setRGB(255-relBright, 0, 0); % So that LED intensity decreases at further distance
+    pause(0.05); % Don't gotta go too fast
+end
+%% 
 
 % (Hacky solution)
 % Move forward while reading sensors
