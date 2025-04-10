@@ -77,7 +77,7 @@ nb = nanobot('COM3', 115200, 'serial');
 % If this function does not work for initializing, please move the raw 
 % content of the function here
 
-nb.initAllSensors(nb);
+initAllSensors(nb);
 
 
 % Define global variables if needed (not recommended)
@@ -196,234 +196,24 @@ end
 % ****************************************************** End of Wand Code
 
 
-%% LINE FOLLOWING - TEST - STRAIGHT
-% 
-% mOffScale = 1.15; % Start with 1 so both motors have same duty cycle.
-% 
-% % The base duty cycle "speed" you wish to travel 
-% % (recommended values are 9 or 10)
-% motorBaseSpeed = 9;
-% 
-% % Set the duty cycle of each motor
-% m1Duty = mOffScale * motorBaseSpeed;
-% m1Duty = motorBaseSpeed;
-% 
-% tic
-% % It can be helpful to initialize your motors to a fixed higher duty cycle
-% % for a very brief moment, just to overcome the gearbox force of static
-% % friction so that lower duty cycles don't stall out at the start.
-% % (recommendation: ~10, with mOffScale if needed)
-% nb.setMotor(1, mOffScale * 10);
-% nb.setMotor(2, 10);
-% pause(0.03);
-% tic;
-% while toc < 3
-%     nb.setMotor(1, mOffScale * motorBaseSpeed);
-%     nb.setMotor(2, motorBaseSpeed);
-% end
-% nb.setMotor(1, 0);
-% nb.setMotor(2, 0);
-
-%% LINE FOLLOWING - MIN REFLECTANCE VALUE CALIBRATION (white background)
-% First initialize the reflectance array.
-nb.initReflectance();
-
-%Average a few values 
-avgVals = zeros(10, 4);
-for i = 1:10
-    read = nb.reflectanceRead();
-    avgVals(i, 1) = read.one;
-    avgVals(i, 2) = read.two;
-    avgVals(i, 3) = read.three;
-    avgVals(i, 4) = read.four;
-end
-minVals = [mean(avgVals(:,1)), mean(avgVals(:,2)), mean(avgVals(:,3)), ...
-    mean(avgVals(:,4))];
-
-fprintf(['Min Reflectance - one: %.2f, two: %.2f, three: %.2f ' ...
-    'four: %.2f\n'], minVals(1), minVals(2), minVals(3), minVals(4));
-
-
-%% LINE FOLLOWING - MAX REFLECTANCE VALUE CALIBRATION (all sensors over black tape)
-% First initialize the reflectance array.
-nb.initReflectance();
-
-%Average a few values 
-avgVals = zeros(10, 4);
-for i = 1:10
-    read = nb.reflectanceRead();
-    avgVals(i, 1) = read.one;
-    avgVals(i, 2) = read.two;
-    avgVals(i, 3) = read.three;
-    avgVals(i, 4) = read.four;
-end
-maxVals = [mean(avgVals(:,1)), mean(avgVals(:,2)), mean(avgVals(:,3)), ...
-    mean(avgVals(:,4))];
-
-fprintf(['Max Reflectance - one: %.2f, two: %.2f, three: %.2f ' ...
-    'four: %.2f\n'], maxVals(1), maxVals(2), maxVals(3), maxVals(4));
-
-
-%% LINE FOLLOWING - PID LOOP
-%**************************************************************************
-%**************************************************************************
-
-% 이부분 나중에 없애도 될 것 같음
-
-% Though PID tuning can be tedious and frustrating at times, the payoff is
-% often worth it! A well-tuned PID system can be surprisingly robust.
-% Good luck, and don't hesitate to ask for help if you're stuck.
-
-% 1st Note:  In the last lab, you used a PID controller to control the  
-% motor speed (using information from the motor encoder).  In this lab, you 
-% will be using a PID controller to help the robot follow the line (using 
-% information from the IR sensing array).  As a result, you will not be 
-% able to just copy and paste your PID code from the last lab to this lab. 
-
-% 2nd Note: When your battery is getting low, the red LEDs on the 
-% underside of the reflectance array will turn off and you won't be able 
-% to read any reflectance values. If you suspect that your battery is dead, 
-% grab an instructor's attention and they will swap your battery for a 
-% fully charged one.
-
-% First initialize the reflectance array.
-nb.initReflectance();
-% Get a reading
-vals = nb.reflectanceRead();
-
-% Set the motor offset factor (use the value you found earlier)
-mOffScale = 1.7;
-
-% TUNING:
-% Start small (ESPECIALLY with the reflectance values, error can range 
-% from zero to several thousand!).
-% Tip: when tuning kd, it must be the opposite sign of kp to damp
-kp = 0.01;
-ki = 0;
-kd = 0;
-% ki = 0.00000001;
-% kd = 0.00000001;
-
-% Basic initialization
-vals = 0;
-prevError = 0;
-prevTime = 0;
-integral = 0;
-derivative = 0;
-
-% Determine a threshold to detect when white is detected 
-% (will be used as a threshold for all sensors to know if the robot has 
-% lost the line)
-whiteThresh = 200; % Max value detected for all white
-
-% The base duty cycle "speed" you wish to travel down the line with
-% (recommended values are 9 or 10)
-motorBaseSpeed = 10;
-
-tic
-% It can be helpful to initialize your motors to a fixed higher duty cycle
-% for a very brief moment, just to overcome the gearbox force of static
-% friction so that lower duty cycles don't stall out at the start.
-% (recommendation: 10, with mOffScale if needed)
-nb.setMotor(1, 10);
-nb.setMotor(2, 10);
-pause(0.03);
-while (toc < 5)  % Adjust me if you want to stop your line following 
-                 % earlier, or let it run longer.
-
-    % TIME STEP
-    dt = toc - prevTime;
-    prevTime = toc;
-
-    vals = nb.reflectanceRead();
-    % change from a struct to a list fo convenience
-    vals = [vals.one, vals.two, vals.three, vals.four];
-
-    calibratedVals = zeros(4);
-    % Calibrate sensor readings
-    for i = 1:4
-        calibratedVals(i) = (vals(i) - minVals(i))/(maxVals(i) - minVals(i));
-        % overwrite the calculated calibrated values if get a reading 
-        % below or above minVals or maxVals, respectively
-        if vals(i) < minVals(i)
-            calibratedVals(i) = 0;
-        end
-        if vals(i) > maxVals(i)
-            calibratedVals(i) = maxVals(i);
-        end
-    end
-
-    % Designing your error term can sometimes be just as important as the
-    % tuning of the feedback loop. In this case, how you define your error
-    % term will control how sharp the feedback response is depending on
-    % where the line is detected. This is similar to the error term we used
-    % in the Sensors Line Detection Milestone. (Use the calibrated values 
-    % to determine the error.)
-    error = calibratedVals(1)*(-3) + calibratedVals(2)*(-1)+ calibratedVals(3) + calibratedVals(4)*3;
-
-    % Calculate I and D terms
-    integral = integral + error * dt;
-
-    derivative = (error - prevError)/dt;
-
-    % Set PID
-    control = (kp * error + ki * integral + kd * derivative)/100;
-
-    % STATE CHECKING - stops robot if all sensors read white (lost tracking):
-    if (vals(1) < whiteThresh && ...
-            vals(2) < whiteThresh && ...
-            vals(3) < whiteThresh && ...
-            vals(4) < whiteThresh)
-        % Stop the motors and exit the while loop
-        nb.setMotor(1, 0);
-        nb.setMotor(2, 0);
-        break;
-    else
-        % LINE DETECTED:
-        
-        % Remember, we want to travel around a fixed speed down the line,
-        % and the control should make minor adjustments that allow the
-        % robot to stay centered on the line as it moves.
-        m1Duty = (motorBaseSpeed - control);
-        m2Duty = (motorBaseSpeed + control);
-       
-        % Remember from a previous lab  encoders to derive control, you
-        % may want to make sure the duty cycles of the motors don't exceed
-        % the maximum speed so that your counts stay accurate.
-
-        nb.setMotor(1, m1Duty);
-        nb.setMotor(2, m2Duty);
-    end
-
-    prevError = error;
-end
-nb.setMotor(1, 0);
-nb.setMotor(2, 0);
-
-%**************************************************************************
-%**************************************************************************
-
-%% Main Code Section
+%% TEST CODE SECTION
 % Currently used for testing functions & helper functions
 % Before running this main section, please initialize everything on the very
 % top section
 
-%% Test helper functions
+
+% Test helper functions
 
 lineFollowing(nb, minVals, maxVals);
-
-
 % turnTillLine();
 % attemptCenter();
 % turnOffLine();
-
-
-
-
 % kickMotors(nb);
 % approachWall(nb);
 
-% % while test area
+
+% % Test WHILE LOOPS here!
+
 % while true
 %     front = nb.ultrasonicRead2();
 %     fprintf('Current front value is:%.2f\n', front);
@@ -433,6 +223,7 @@ lineFollowing(nb, minVals, maxVals);
 % nb.setMotor(1, 20);
 % nb.setMotor(2, 20);
 % setMotorsToZero(nb);
+
 %% WALL FOLLOWING - TEST
 % Use this section to record the reading at different distances
 while(true)
@@ -443,13 +234,14 @@ while(true)
     pause(0.5); % adjust me if you want faster or slower samples
 end
 
+
 %% EMERGENCY MOTOR SHUT OFF
 % If this section doesn't turn off the motors, turn off the power switch 
 % on your motor carrier board.
 
 % Clear motors
-nb.setMotor(1, 0);
-nb.setMotor(2, 0);
+setMotorsToZero(nb);
+
 
 %% X. DISCONNECT
 %  Clears the workspace and command window, then
@@ -459,7 +251,6 @@ clc
 delete(nb);
 clear('nb');
 clear all
-
 
 
 %% Main Functions
