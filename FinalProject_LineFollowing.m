@@ -83,48 +83,47 @@ initAllSensors(nb);
 % Define global variables if needed (not recommended)
 
 
-%% LINE FOLLOWING - MIN REFLECTANCE VALUE CALIBRATION (white background)
-% First initialize the reflectance array.
-nb.initReflectance();
+%% REFLECTANCE SENSOR CALIBRATION (BLACK + WHITE)
+% 나중에 위랑 병합해도됨
 
-%Average a few values 
+nb.initReflectance();  % initAllsensors() 잘 작동하면 이 줄 없애도 됨
 avgVals = zeros(10, 4);
+
+% Step 1: Black tape calibration
+disp("Place ALL reflectance sensors over BLACK tape.\n");
+input("Press Enter to begin recording...\n");
+
 for i = 1:10
     read = nb.reflectanceRead();
-    avgVals(i, 1) = read.one;
-    avgVals(i, 2) = read.two;
-    avgVals(i, 3) = read.three;
-    avgVals(i, 4) = read.four;
+    avgVals(i, :) = [read.one, read.two, read.three, read.four];
 end
-minVals = [mean(avgVals(:,1)), mean(avgVals(:,2)), mean(avgVals(:,3)), ...
-    mean(avgVals(:,4))];
+maxVals = mean(avgVals);  % black = high reflectance
+fprintf(['Black tape (MAX) calibration done.\n' ...
+        'Max - one: %.2f, two: %.2f, three: %.2f, four: %.2f\n'], ...
+        maxVals(1), maxVals(2), maxVals(3), maxVals(4));
 
-fprintf(['Min Reflectance - one: %.2f, two: %.2f, three: %.2f ' ...
-    'four: %.2f\n'], minVals(1), minVals(2), minVals(3), minVals(4));
+% Step 2: White background calibration
+disp("Now move the robot so all sensors are over WHITE background.");
+input("Press Enter to begin recording...");
 
-
-%% LINE FOLLOWING - MAX REFLECTANCE VALUE CALIBRATION (all sensors over black tape)
-% First initialize the reflectance array.
-nb.initReflectance();
-
-%Average a few values 
-avgVals = zeros(10, 4);
 for i = 1:10
     read = nb.reflectanceRead();
-    avgVals(i, 1) = read.one;
-    avgVals(i, 2) = read.two;
-    avgVals(i, 3) = read.three;
-    avgVals(i, 4) = read.four;
+    avgVals(i, :) = [read.one, read.two, read.three, read.four];
 end
-maxVals = [mean(avgVals(:,1)), mean(avgVals(:,2)), mean(avgVals(:,3)), ...
-    mean(avgVals(:,4))];
-
-fprintf(['Max Reflectance - one: %.2f, two: %.2f, three: %.2f ' ...
-    'four: %.2f\n'], maxVals(1), maxVals(2), maxVals(3), maxVals(4));
-
+minVals = mean(avgVals);  % white = low reflectance
+fprintf(['White tape (MIN) calibration done.\n' ...
+        'Min - one: %.2f, two: %.2f, three: %.2f, four: %.2f\n'], ...
+        minVals(1), minVals(2), minVals(3), minVals(4));
 
 
-% ************************************************************************
+% Display results
+fprintf(['\nCalibrated Reflectance Values:\n' ...
+         'Min - one: %.2f, two: %.2f, three: %.2f, four: %.2f\n' ...
+         'Max - one: %.2f, two: %.2f, three: %.2f, four: %.2f\n'], ...
+         minVals(1), minVals(2), minVals(3), minVals(4), ...
+         maxVals(1), maxVals(2), maxVals(3), maxVals(4));
+
+         
 % ************************************************ End of Initialization
 
 %% WAND
