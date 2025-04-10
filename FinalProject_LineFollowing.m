@@ -57,7 +57,7 @@
 %%%%%%%%%%%%%
 
 
-%% CONNECT TO YOUR NANOBOT
+%% CONNECT AND INITIALIZE YOUR NANOBOT
 %  Remember to replace the first input argument with text corresponding to
 %  the correct serial port you found through the Arduino IDE. Note that the
 %  clc and clear all will clear your command window and all saved
@@ -67,26 +67,21 @@ clc
 clear all
 nb = nanobot('COM3', 115200, 'serial');
 
-%% INITIALIZING COMPONENTS & GLOBAL VARIABLE DEFINITION
-% Section for initializing components for reading analog & digital inputs.
-% The order of initializing will be:
+
+% The following will be initialized
 % 1. Two ultrasonic sensors
 % 2. RGB color detection sesnor
-% 3. Calibration with white/black background (6 reflectance values will
+% 3. Calibration with white/black background (4 reflectance values will
 % be read)
-% (Add more if needed)
 
-% Initizaliztion code comes here
+% If this function does not work for initializing, please move the raw 
+% content of the function here
 
-% Sensor Init
-nb.initReflectance();
-% Threshold of white area is currently 200
-nb.initUltrasonic1('D3','D4');
-nb.initUltrasonic2('D5','D7');
-nb.initColor();
+nb.initAllSensors(nb);
 
-% Define global variables here
-% 
+
+% Define global variables if needed (not recommended)
+
 
 %% LINE FOLLOWING - MIN REFLECTANCE VALUE CALIBRATION (white background)
 % First initialize the reflectance array.
@@ -412,6 +407,32 @@ nb.setMotor(2, 0);
 % Currently used for testing functions & helper functions
 % Before running this main section, please initialize everything on the very
 % top section
+
+%% Test helper functions
+
+lineFollowing(nb, minVals, maxVals);
+
+
+% turnTillLine();
+% attemptCenter();
+% turnOffLine();
+
+
+
+
+% kickMotors(nb);
+% approachWall(nb);
+
+% % while test area
+% while true
+%     front = nb.ultrasonicRead2();
+%     fprintf('Current front value is:%.2f\n', front);
+% end
+
+% isitDark = allDark(nb);
+% nb.setMotor(1, 20);
+% nb.setMotor(2, 20);
+% setMotorsToZero(nb);
 %% WALL FOLLOWING - TEST
 % Use this section to record the reading at different distances
 while(true)
@@ -485,14 +506,15 @@ clear all
 	% Error should be calculated such that the robot seeks to center the reflectance array on the line
 	% The robot should move at a specified speed forward, and use the control signal adjust the speed to each motor to turn and keep itself on the line
 
+% 조금 오른쪽으로 기울어져서 간다. 
 function lineFollowing(nb, minVals, maxVals)
     disp("Starting LINE FOLLOWING...");
-    
-    threshold = '?';            % Reflectance 'dark' threshold (optional)
+    nb.initReflectance();
+    %threshold = 300;            % Reflectance 'dark' threshold (optional)
                                 % Threshold 값 글로벌로 할지 고민
-    leftBaseSpeed = '?';        % Base speed for both motors (e.g., 40~60)
-    rightBaseSpeed = '?';
-    offset = '?';               % Speed offset to adjust for turning
+    leftBaseSpeed = 12;        % Base speed for both motors (e.g., 40~60)
+    rightBaseSpeed = 10;
+    offset = 1;               % Speed offset to adjust for turning
     
     while true
         vals = nb.reflectanceRead();
@@ -519,22 +541,22 @@ function lineFollowing(nb, minVals, maxVals)
         % 테스트해보면서 조건문 고치기
         if abs(error) < 0.5
         % Near center: go straight
-        nb.setMotor(1, baseSpeed);
-        nb.setMotor(2, baseSpeed);
+        nb.setMotor(1, leftBaseSpeed);
+        nb.setMotor(2, rightBaseSpeed);
         elseif error < 0
         % Robot is veering left → turn right slightly
-        nb.setMotor(1, baseSpeed + offset);  % Left motor faster
-        nb.setMotor(2, baseSpeed - offset);  % Right motor slower
+        nb.setMotor(1, leftBaseSpeed + offset);  % Left motor faster
+        nb.setMotor(2, rightBaseSpeed - offset);  % Right motor slower
         else
         % Robot is veering right → turn left slightly
-        nb.setMotor(1, baseSpeed - offset);
-        nb.setMotor(2, baseSpeed + offset);
+        nb.setMotor(1, leftBaseSpeed - offset);
+        nb.setMotor(2, rightBaseSpeed + offset);
         end
     
         pause(0.01);  % Small loop delay
     end
     
-    setMotorsToZero();
+    setMotorsToZero(nb);
 end
 
 % 4. Wall Following
@@ -647,20 +669,32 @@ end
 
 
 
-%  %initAllSensors(): an all-in-one function to initialize the needed
-%  %sensors that you can run once at the start of your program.
-% function initAllSensors()
-%
+% initAllSensors(): an all-in-one function to initialize the needed
+% sensors that you can run once at the start of your program.
+function initAllSensors(nb)
+
 % Probably add this if needed, 초반에 initial 하는거 다 없앨 수 있음
 % 일단은 위에 section에서 다 설정하고, 그 뒤에 이 함수 채우기
-%     
-% end
+
+% Initialization of reflectance sensor
+% Threshold of white area is currently 200, fix if needed
+nb.initReflectance();
+
+% Initialization of ultrasonic sensors
+nb.initUltrasonic1('D3','D4');
+nb.initUltrasonic2('D5','D7');
+
+% Initialization of RGB sensor
+nb.initColor();
+    
+end
 
 
 %  turnTillLine(): turns in place (center of mass doesn’t move) until 
 % the reflectance sensor reads a line detected condition.
-function turnTillLine()
-    threshold = '?';    % Adjust threshold as needed
+function turnTillLine(nb)
+    nb.initReflectance();
+    threshold = 200;    % Adjust threshold as needed
     while true
         vals = nb.reflectanceRead();
         readings = [vals.one, vals.two, vals.three, vals.four];
@@ -670,10 +704,10 @@ function turnTillLine()
         end
   
         % Rotate in place by driving wheels in opposite directions
-        nb.setMotor(1, '?');  % ex) -50
-        nb.setMotor(2, '?');  % ex) 50
+        nb.setMotor(1, 20);  % ex) -50
+        nb.setMotor(2, -20);  % ex) 50
     end
-    setMotorsToZero();
+    setMotorsToZero(nb);
 end
 
 
@@ -683,7 +717,7 @@ end
 
 % 가로줄을 감지 후, 출발하기전에 정비하는 느낌
 
-function attemptCenter()
+function attemptCenter(nb)
     threshold = '?';    % Adjust threshold as needed
     
     % allDark 헬퍼 함수 되는지 확인하고 대체
@@ -708,14 +742,14 @@ end
 % 가로줄을 감지했을때 센서들이 이미 다 검정색위에 있음
 % 이상태를 벗어나기 위한 함수임
 
-function turnOffLine()
+function turnOffLine(nb)
     % 벗어나기 위해 앞으로가야함, 모터 속도 설정
-    nb.setMotor(1, '?');
-    nb.setMotor(2, '?');
+    nb.setMotor(1, 10);
+    nb.setMotor(2, 10);
     % 몇초동안 갈지 설정, 테스트해봐야함
-    pause('?');
+    pause(0.5);
     % 모터정지, 여기서 reflectance array가 가로줄에서 벗어나야함
-    setMotorsToZero();
+    setMotorsToZero(nb);
 end
 
 
@@ -726,32 +760,33 @@ end
 
 % 이 함수는 모터를 정렬하기 위한 함수임
 % 과하면은 튀어나가므로 속도를 굉장히 짧게 가져가야함
-function kickMotors()
-    nb.setMotor(1, '?');    % ← 테스트 해보고 높은값 넣기
-    nb.setMotor(2, '?');  
-    pause(0.03);            % 0.03초동안 순간적으로 빠르게 모터 가동
-    setMotorsToZero();      % 이후 정지
+function kickMotors(nb)
+    nb.setMotor(1, 20);    % ← 테스트 해보고 높은값 넣기
+    nb.setMotor(2, 20);  
+    pause(0.01);            % 0.03초동안 순간적으로 빠르게 모터 가동
+    setMotorsToZero(nb);      % 이후 정지
 end
 
 
 %  approachWall(): drives in a straight line until the front 
 % ultrasonic sensor reads below a certain value.
-function approachWall()
-    targetDistance = '?';   % Target distance
+function approachWall(nb)
+    targetDistance = 1000;   % Target distance
     scaleFactor = 1;        % Might not need this
   
     while true
-        front = nb.ultrasonicRead1() * scaleFactor;
-  
+        front = nb.ultrasonicRead2() * scaleFactor;
+        % Uncomment this if you need to debug
+        % fprintf('Current front value is:%.2f\n', front);
         if front < targetDistance
-            setMotorsToZero();
+            setMotorsToZero(nb);
             break;  % When wall reached
         else
-            nb.setMotor(1, '?');  % ← 접근 속도
-            nb.setMotor(2, '?');  
+            nb.setMotor(1, 12);  % ← 접근 속도
+            nb.setMotor(2, 10);  
         end
   
-        % pause(0.05); % Might not need this
+        pause(0.05); % Might not need this
     end
 end
 
@@ -760,17 +795,20 @@ end
 % the values are above the threshold needed to classify as “dark.”
 % Returns true/false.
 
+% 0이면 검정색 위, 1이면 흰색 위
 % 이게 되는지 확인하고, 위에 helper function 이걸로 대체하기
-function result = allDark(threshold)
+
+%지금 일부만 올라가도 검정색 가로줄 위에 가있다고 인식됨
+function result = allDark(nb)
     nb.initReflectance();
     read = nb.reflectanceRead();
     readings = [read.one, read.two, read.three, read.four];
-    result = all(readings < threshold);
+    result = all(readings < 300);
 end
 
 
 %  setMotorsToZero(): sets the motors on the robot to 0% duty cycle
-function setMotorsToZero()
+function setMotorsToZero(nb)
     nb.setMotor(1, 0);
     nb.setMotor(2, 0);
 end
