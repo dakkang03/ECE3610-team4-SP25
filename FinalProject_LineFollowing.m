@@ -127,73 +127,43 @@ fprintf(['\nCalibrated Reflectance Values:\n' ...
 % ************************************************ End of Initialization
 
 %% WAND
-
 %Comment: Think we need add the data file as we did in the last intel lab
+clc
+clear all
+wand = nanobot('COM5', 115200, 'serial');
+%% Load CNN model (0 vs 1)
+cnnData=load('trainedCNN_01.mat');
+myNeuralNetwork_01 = cnnData.myNeuralNetwork_01;
+%% Confirmed Gesture Loop
+confirmed = false;
 
-nb.ledWrite(0);  % LED off initially
+while ~confirmed
+    gesture1 = recognizeGesture(wand, myNeuralNetwork_01);
+    gesture2 = recognizeGesture(wand, myNeuralNetwork_01);
 
-% GESTURE RECORDING
-countdown("Gesture begins in", 3);  % Countdown to prepare user
-
-wand.ledWrite(1);  % Turn on LED to indicate recording started
-disp("Make your gesture");
-
-numreads = 150;  % Number of samples (2 sec)
-vals = zeros(3, numreads);
-for i = 1:numreads
-    val = wand.accelRead();
-    vals(1,i) = val.x;
-    vals(2,i) = val.y;
-    vals(3,i) = val.z;
+    if gesture1 == gesture2
+        disp("Gesture confirmed: " + string(gesture1));
+        confirmed = true;
+        gesture = gesture1;
+    else
+        disp("Gestures did not match. Try again.");
+    end
 end
-wand.ledWrite(0);  % Turn off LED to indicate recording ended
-
-% Format data
-data = [vals(1,:); vals(2,:); vals(3,:)]';
-
-% FEATURE EXTRACTION
-mean_x = mean(abs(data(:,1)));
-mean_y = mean(abs(data(:,2)));
-mean_z = mean(abs(data(:,3)));
-std_x  = std(data(:,1));
-std_y  = std(data(:,2));
-std_z  = std(data(:,3));
-
-% GESTURE CLASSIFICATION
-if mean_x >= 0.1 && std_z > 0.25
-    label = 0;
-elseif mean_x >= 0.0518 && std_y >= 0.1041 && mean_z < 1.0036
-    label = 1;
-else
-    label = -1;  % Unknown gesture
-end
-
-% DISPLAY RESULT
-disp("Gesture classification result:");
-if label ~= -1
-    disp("Recognized gesture: " + string(label));
-else
-    disp("Could not recognize the gesture.");
-end
-
 %% REFLECTANCE CALIBRATION
 [minVals, maxVals] = calibrateReflectance(nb);
-
 %% EXECUTE BASED ON GESTURE
 if gesture == 0
     disp("Path 0: LINE → WALL → COLOR → HOME");
     lineFollowing(nb, minVals, maxVals);
-    wallFollowing(nb);
+    wallFollowing(wand);
 elseif gesture == 1
     disp("Path 1: WALL → LINE → COLOR → HOME");
     wallFollowing(nb);
     lineFollowing(nb, minVals, maxVals);
 end
 
-
 % ************************************************************************
 % ****************************************************** End of Wand Code
-
 
 %% TEST CODE SECTION
 % Currently used for testing functions & helper functions
@@ -601,4 +571,33 @@ end
 function setMotorsToZero(nb)
     nb.setMotor(1, 0);
     nb.setMotor(2, 0);
+end
+
+% wand gesture function
+function gesture = recognizeGesture(wand, model)
+% recognizeGesture - Records a gesture and returns predicted digit (0~9)
+% wand  - wand-connected nanobot object
+% model - trained CNN model (e.g., myNeuralNetwork)
+    
+    countdown("Gesture begins in", 3);
+    wand.ledWrite(1);
+    disp("Please make your gesture...");
+
+    numreads = 150;
+    vals = zeros(3, numreads);
+    for i = 1:numreads
+        val = wand.accelRead();
+        vals(1,i) = val.x;
+        vals(2,i) = val.y;
+        vals(3,i) = val.z;
+    end
+    wand.ledWrite(0);
+
+    % Format and predict
+    xTestLive = zeros(3,150,1,1);
+    xTestLive(:,:,1,1) = vals;
+    prediction = classify(model, xTestLive);
+    gesture = double(string(prediction));
+
+    disp("Predicted gesture: " + string(gesture));
 end
