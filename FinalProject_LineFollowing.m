@@ -24,7 +24,7 @@
 % ********************************************************************
 %
 %
-% Lastly modified: 4/8/2025
+% Lastly modified: 4/14/2025
 %%%%%%%%%%%%%
 
 %%%%%%%%%%%%%
@@ -126,7 +126,22 @@ fprintf(['\nCalibrated Reflectance Values:\n' ...
          
 % ************************************************ End of Initialization
 
+
 %% WAND
+% initialize variable to track whether we’ve given valid input.
+% define list of possible output values, in the order that the network was
+% trained on.
+% while we haven’t given valid input
+	% perform gesture classification as we had done in labs 4 and 5 (outputs
+    %  index of classified output according to the output value list)
+	% let user know what was gesture was classified as, and ask to verify
+	% perform gesture classification again
+	% check if the first gesture was verified according to the second gesture.
+		% if so, set valid input variable such that we exit the loop on the
+        % next iteration.
+		% if not, proceed to the next iteration of the loop.
+% (Above is the hint from our document)
+
 %Comment: Think we need add the data file as we did in the last intel lab
 clc
 clear all
@@ -162,23 +177,91 @@ elseif gesture == 1
     lineFollowing(nb, minVals, maxVals);
 end
 
-% ************************************************************************
+
 % ****************************************************** End of Wand Code
 
-%% TEST CODE SECTION
+
+%% CODES FOR EACH PATH
+% Remind that the path codes should start away right after the wand selection
+% Merge below codes with above wand code later with if/else or case conditions
+
+
+%*****************QUESTION*******************
+% Do we have to set the robot back home?(to the starting position?)
+%********************************************
+
+
+% PATH 0: LINE, WALL, COLOR, (HOME)
+
+% 1. Turn left
+turnLeftt90(nb);
+
+% 2. Main line tracking function
+mainLineFollowing(nb, minVals, maxVals);
+
+% 3. Wall following function
+wallFollowing(nb);
+
+% 4. Turn right
+turnRight90(nb);
+
+% 5. Odometry & Color detection 
+lineFollowing(nb);
+colorDetection(nb, minVals, maxVals);
+
+odometry(nb, minVals, maxVals);
+
+
+
+% PATH 1: WALL, LINE, COLOR, (HOME)
+
+% 1. Turn right
+turnRight90(nb);
+
+% 2. Wall following function
+wallFollowing(nb);
+
+% 3. Main line tracking function
+mainLineFollowing(nb, minVals, maxVals);
+
+% 4. Turn left
+turnLeftt90(nb);
+
+% 5. Odometry & Color detection
+lineFollowing(nb);
+colorDetection(nb, minVals, maxVals);
+
+odometry(nb, minVals, maxVals);
+
+
+
+
+%% CODE TEST SECTION
 % Currently used for testing functions & helper functions
 % Before running this main section, please initialize everything on the very
 % top section
 
 
-% Test helper functions
+% TODO: *************************************************************
+% FOR MONDAY, TEST THE lineFollowing FUNCTION AND TURN RIGHT/LEFT
+% TEST THE WALL FOLLOWING, FINISH IT
+% TEST THE WAND AND SEE IF IT's GOING TO THE RIGHT IF/ELSE STATEMENT
+% *******************************************************************
 
-lineFollowing(nb, minVals, maxVals);
+% % Test helper functions
+% turnRight90(nb);
+% turnLeft90(nb);
+
+% lineFollowing(nb, minVals, maxVals);
 % turnTillLine();
 % attemptCenter();
 % turnOffLine();
 % kickMotors(nb);
 % approachWall(nb);
+% isitDark = allDark(nb);
+% nb.setMotor(1, 20);
+% nb.setMotor(2, 20);
+% setMotorsToZero(nb);
 
 
 % % Test WHILE LOOPS here!
@@ -188,20 +271,16 @@ lineFollowing(nb, minVals, maxVals);
 %     fprintf('Current front value is:%.2f\n', front);
 % end
 
-% isitDark = allDark(nb);
-% nb.setMotor(1, 20);
-% nb.setMotor(2, 20);
-% setMotorsToZero(nb);
 
-%% WALL FOLLOWING - TEST
-% Use this section to record the reading at different distances
-while(true)
-    %Take a single ultrasonic reading
-    front = nb.ultrasonicRead1();
-    left = nb.ultrasonicRead2();
-    fprintf('Front dist = %0.0f   Left dist = %0.0f\n', front, left);
-    pause(0.5); % adjust me if you want faster or slower samples
-end
+% % WALL FOLLOWING - TEST
+% % Use this section to record the reading at different distances
+% while(true)
+%     %Take a single ultrasonic reading
+%     front = nb.ultrasonicRead1();
+%     left = nb.ultrasonicRead2();
+%     fprintf('Front dist = %0.0f   Left dist = %0.0f\n', front, left);
+%     pause(0.5); % adjust me if you want faster or slower samples
+% end
 
 
 %% EMERGENCY MOTOR SHUT OFF
@@ -224,111 +303,53 @@ clear all
 
 %% Main Functions
 
-% Think of using switch cases for below, 
+% 1. Main Line Following Function
 
-% 1. PID Loops
-% Setup gain variables
-% Initialize integral, previous error, and previous time terms
-% Initialize or perform calculations for targets/values your loop will be working with
-% tic
-% small delay to prevent toc from blowing up derivative term on first loop
-% begin while
-	% calculate dt based on toc and previous time
-	% update previous time
-	% take reading of data
-	% Perform conditional checking whether we want to exit the loop (e.g. read all black on reflectance array during line following)
-		% exit the loop if so, and perform any needed end behaviors (e.g. setting motors to zero)
-	% calculate error term
-	% use error to calculate/update integral and derivative terms
-	% calculate control signal based on error, integral, and derivative
-	% update previous error
-	% calculate desired setpoint quantities from control signal
-	% apply limits to setpoints if needed
-	% apply setpoint to plant (e.g. setting duty cycle for motors)
-
-
-% 2. Gesture Classification
-% initialize variable to track whether we’ve given valid input
-% define list of possible output values, in the order that the network was trained on
-% while we haven’t given valid input
-	% perform gesture classification as we had done in labs 4 and 5 (outputs index of classified output according to the output value list)
-	% let user know what was gesture was classified as, and ask to verify
-	% perform gesture classification again
-	% check if the first gesture was verified according to the second gesture.
-		% if so, set valid input variable such that we exit the loop on the next iteration
-		% if not, proceed to the next iteration of the loop
-
-
-% 3. Line Following
-% Define a motor speed compensation factor if needed
-% Set up PID loop
-	% After reading data from the necessary sensors, you should check important states for the robot (e.g. reading all black, meaning a stop was encountered, or all white, meaning you lost the line) and handle them appropriately.
-	% Error should be calculated such that the robot seeks to center the reflectance array on the line
-	% The robot should move at a specified speed forward, and use the control signal adjust the speed to each motor to turn and keep itself on the line
-
-% 조금 오른쪽으로 기울어져서 간다. 
-function lineFollowing(nb, minVals, maxVals)
+function mainLineFollowing(nb, minVals, maxVals)
     disp("Starting LINE FOLLOWING...");
-    nb.initReflectance();
-    %threshold = 300;            % Reflectance 'dark' threshold (optional)
-                                % Threshold 값 글로벌로 할지 고민
-    leftBaseSpeed = 12;        % Base speed for both motors (e.g., 40~60)
-    rightBaseSpeed = 10;
-    offset = 1;               % Speed offset to adjust for turning
-    
-    while true
-        vals = nb.reflectanceRead();
-        raw = [vals.one, vals.two, vals.three, vals.four];
-        calibrated = zeros(1, 4);
-    
-        % Normalize reflectance values
-        for i = 1:4
-        calibrated(i) = (raw(i) - minVals(i)) / (maxVals(i) - minVals(i));
-        calibrated(i) = max(0, min(1, calibrated(i)));  % Clamp between 0 and 1
-        end
-    
-        % Compute weighted error: use your lab formula
-        error = calibrated(1)*(-3) + calibrated(2)*(-1) + ...
-                calibrated(3)*(1) + calibrated(4)*(3);
-    
-        % Exit condition: if robot lost the line completely (all sensors read high)
-        % 만약 벗어나면 어떻게해볼지 고민.
-        if all(raw > 800)  % allDark 사용 고려
-        break;
-        end
-    
-        % ifelse 이용한 피드백
-        % 테스트해보면서 조건문 고치기
-        if abs(error) < 0.5
-        % Near center: go straight
-        nb.setMotor(1, leftBaseSpeed);
-        nb.setMotor(2, rightBaseSpeed);
-        elseif error < 0
-        % Robot is veering left → turn right slightly
-        nb.setMotor(1, leftBaseSpeed + offset);  % Left motor faster
-        nb.setMotor(2, rightBaseSpeed - offset);  % Right motor slower
-        else
-        % Robot is veering right → turn left slightly
-        nb.setMotor(1, leftBaseSpeed - offset);
-        nb.setMotor(2, rightBaseSpeed + offset);
-        end
-    
-        pause(0.01);  % Small loop delay
+
+    if allDark(nb) == 1
+        % Follow the 'S' curved line till black horizontal line detected
+        % If black horizontal line detected, do a 180 degree turn
+        % Fix the lineFollowing function for the robot to go through this section
+        lineFollowing(nb, minVals, maxVals);
+    else
+        
     end
+
+    % Follow the 'S' curved line till black horizontal line detected
+    % If black horizontal line detected, do a 180 degree turn
+    % Fix the lineFollowing function for the robot to go through this section
+    lineFollowing(nb, minVals, maxVals);
+
     
-    setMotorsToZero(nb);
+    % Follow the 'S' curved line again till black horizontal line detected
+    % If black horizontal line detected, escape this function
+    lineFollowing(nb, minVals, maxVals);
+
 end
 
-% 4. Wall Following
-% (True distance-maintaining)
-% Set up PID loop
-	% Check for all black condition (made a complete circle)
-	% Calculate error as the difference between the distance you intend to follow and the measured ultrasonic distance
-	% Use prior values of error and/or motor setpoints/encoder rates to determine if the robot is reading a point in front of or behind it, and correct the control signal/motor setpoints accordingly to stabilize.
 
-% OR
+% 2. Wall Following Fucntion
 
-% WALL FOLLOWING - FUNCTION
+% 혹은 이렇게 생각해봐도 될 것 같음
+% 검정 가로선 만남 -> 정렬 -> 검정 가로선 벗어나기
+% 이후 벽앞까지 도달
+% 90도 회전
+% 직진을 함, 근데 어느정도 좌측 울트라소닉이 멀어지면 왼쪽으로 일정각도 움직이기
+% 다시 직진, 멀어지면 왼쪽회전 반복
+% 마지막에 검정줄 감지할때까지 반복
+% 검정 줄 감지하면 90도 오른쪽 돌기
+% 라인 디텍션
+
+% (Hacky solution)
+% Move forward while reading sensors
+	% If reflectance is all black, exit loop
+	% if the side ultrasonic reading exceeds a certain value
+		% turn by a specified amount (or turn slowly, reading the ultrasonic
+        % until you read a new value greater than or equal to the current 
+        % exceeded value), then proceed
+
 function wallFollowing(nb)
     disp("Starting WALL FOLLOWING...");
     scaleFactor = 0.01615;
@@ -386,46 +407,138 @@ function wallFollowing(nb)
     nb.setMotor(1, 0); nb.setMotor(2, 0);
 end
 
-% 혹은 이렇게 생각해봐도 될 것 같음
-% 검정 가로선 만남 -> 정렬 -> 검정 가로선 벗어나기
-% 이후 벽앞까지 도달
-% 90도 회전
-% 직진을 함, 근데 어느정도 좌측 울트라소닉이 멀어지면 왼쪽으로 일정각도 움직이기
-% 다시 직진, 멀어지면 왼쪽회전 반복
-% 마지막에 검정줄 감지할때까지 반복
-% 검정 줄 감지하면 90도 오른쪽 돌기
-% 라인 디텍션
+% 3. Color Detection Function
+function colorDetection(nb, minVals, maxVals)
+    disp("Starting COLOR DETECTION...");
+end
 
-% (Hacky solution)
-% Move forward while reading sensors
-	% If reflectance is all black, exit loop
-	% if the side ultrasonic reading exceeds a certain value
-		% turn by a specified amount (or turn slowly, reading the ultrasonic until you read a new value greater than or equal to the current exceeded value), then proceed
-
-
-% 5. Odometry
+% 4. Odometry Function
 % (Straight-line)
 % Set up PID loop
-	% Using measurements of wheel geometry, calculate the needed encoder counts that each motor needs to go
-	% Define a default speed for the robot to move at
-	% Calculate the error as being the difference between the motor encoder rates (either countspersec or counts divided by a measured dt)
-	% Keep track of the total number of encoder counts for one or both motors and exit the loop and stop the motors once you reach the number of encoder counts needed to travel a certain distance.
-		% Alternatively, you could just drive and continue until another condition is met (e.g. the RGB sensor reads red)
-
-% (Angular)
-% Set up PID loop
-	% Using measurements of wheel geometry, calculate the needed encoder counts that each motor needs to go
-	% Similarly to the straight line case, we can monitor the encoder counts/rates until we match the needed value, or come within a certain threshold of it.
+	% Using measurements of wheel geometry, calculate the needed encoder 
+    % counts that each motor needs to go.
+	% Define a default speed for the robot to move at.
+	% Calculate the error as being the difference between the motor encoder 
+    % rates (either countspersec or counts divided by a measured dt).
+	% Keep track of the total number of encoder counts for one or both 
+    % motors and exit the loop and stop the motors once you reach the 
+    % number of encoder counts needed to travel a certain distance.
+		% Alternatively, you could just drive and continue until another 
+        % condition is met (e.g. the RGB sensor reads red)
+function odometry(nb, minVals, maxVals)
+    disp("Starting ODOMETRY...");
+end
 
 
 %% Helper Functions
 % Need to fill out these functions
 % 한국어 설명: 아래 함수들은 메인 함수들을 위해 도움을 줄 수 있는 간략한 함수들임
 
+% 조금 오른쪽으로 기울어져서 간다. 
+function lineFollowing(nb, minVals, maxVals)
+    disp("Starting LINE FOLLOWING...");
+    nb.initReflectance();
+    threshold = 300;            % Reflectance 'dark' threshold (optional)
+                                % Threshold 값 글로벌로 할지 고민
+    leftBaseSpeed = 12;         % Base speed for both motors (e.g., 40~60)
+    rightBaseSpeed = 10;
+    offset = 1;                 % Speed offset to adjust for turning
+    
+    while true
+        vals = nb.reflectanceRead();
+        raw = [vals.one, vals.two, vals.three, vals.four];
+        calibrated = zeros(1, 4);
+    
+        % Normalize reflectance values
+        for i = 1:4
+        calibrated(i) = (raw(i) - minVals(i)) / (maxVals(i) - minVals(i));
+        calibrated(i) = max(0, min(1, calibrated(i)));  % Clamp between 0 and 1
+        end
+    
+        % Compute weighted error: use your lab formula
+        error = calibrated(1)*(-3) + calibrated(2)*(-1) + ...
+                calibrated(3)*(1) + calibrated(4)*(3);
+    
+        % Exit condition: if robot lost the line completely (all sensors read high)
+        % 만약 벗어나면 어떻게해볼지 고민.
+        if all(raw > 800)  % allDark 사용 고려
+        break;
+        end
+    
+        % ifelse 이용한 피드백
+        % 테스트해보면서 조건문 고치기
+        if abs(error) < 0.5
+        % Near center: go straight
+        nb.setMotor(1, leftBaseSpeed);
+        nb.setMotor(2, rightBaseSpeed);
+        elseif error < 0
+        % Robot is veering left → turn right slightly
+        nb.setMotor(1, leftBaseSpeed + offset);  % Left motor faster
+        nb.setMotor(2, rightBaseSpeed - offset);  % Right motor slower
+        else
+        % Robot is veering right → turn left slightly
+        nb.setMotor(1, leftBaseSpeed - offset);
+        nb.setMotor(2, rightBaseSpeed + offset);
+        end
+    
+        pause(0.01);  % Small loop delay
+    end
+    
+    setMotorsToZero(nb);
+end
+
 
 % ********* TODO **********
 % turn 90 right, turn 90 left helper function 짜보기
 % 그 외 필요한거 찾아보기
+
+% 모터 속도 변경하려면 -> 40
+% 90도 안도는 것 같으면 90 수 바꾸기
+% 오른쪽으로 회전
+function turnRight90(nb)
+    nb.encoderRead(1); nb.encoderRead(2); pause(0.1);
+    enc1 = 0; enc2 = 0;
+    nb.setMotor(1, 40); nb.setMotor(2, -40);
+    while abs(enc1) < 90  % 90도 안되면 바꾸기
+        val1 = nb.encoderRead(1);
+        val2 = nb.encoderRead(2);
+        enc1 = enc1 + val1.counts;
+        enc2 = enc2 + val2.counts;
+    end
+    setMotorsToZero(nb);
+end
+
+% 왼쪽으로 회전
+function turnLeft90(nb)
+    nb.encoderRead(1); nb.encoderRead(2); pause(0.1);
+    enc1 = 0; enc2 = 0;
+    nb.setMotor(1, -40); nb.setMotor(2, 40);
+    while abs(enc1) < 90  % 90도 안되면 바꾸기
+        val1 = nb.encoderRead(1);
+        val2 = nb.encoderRead(2);
+        enc1 = enc1 + val1.counts;
+        enc2 = enc2 + val2.counts;
+    end
+    setMotorsToZero(nb);
+end
+
+
+% % Test these codes if above turn90s do not work
+% function turnLeft90(nb)
+%     nb.setMotor(1, 0);      % Test the speed
+%     nb.setMotor(2, 0);   
+%     pause(2);               % Test the time
+%     setMotorsToZero(nb);
+% end
+
+% function turnRigt90(nb)
+%     nb.setMotor(1, 0);      % Test the speed 
+%     nb.setMotor(2, 0);      
+%     pause(2);               % Test the time
+%     setMotorsToZero(nb);
+% end
+
+
 
 
 
@@ -433,19 +546,19 @@ end
 % sensors that you can run once at the start of your program.
 function initAllSensors(nb)
 
-% Probably add this if needed, 초반에 initial 하는거 다 없앨 수 있음
-% 일단은 위에 section에서 다 설정하고, 그 뒤에 이 함수 채우기
+    % Probably add this if needed, 초반에 initial 하는거 다 없앨 수 있음
+    % 일단은 위에 section에서 다 설정하고, 그 뒤에 이 함수 채우기
 
-% Initialization of reflectance sensor
-% Threshold of white area is currently 200, fix if needed
-nb.initReflectance();
+    % Initialization of reflectance sensor
+    % Threshold of white area is currently 200, fix if needed
+    nb.initReflectance();
 
-% Initialization of ultrasonic sensors
-nb.initUltrasonic1('D3','D4');
-nb.initUltrasonic2('D5','D7');
+    % Initialization of ultrasonic sensors
+    nb.initUltrasonic1('D3','D4');
+    nb.initUltrasonic2('D5','D7');
 
-% Initialization of RGB sensor
-nb.initColor();
+    % Initialization of RGB sensor
+    nb.initColor();
     
 end
 
@@ -572,6 +685,7 @@ function setMotorsToZero(nb)
     nb.setMotor(1, 0);
     nb.setMotor(2, 0);
 end
+
 
 % wand gesture function
 function gesture = recognizeGesture(wand, model)
