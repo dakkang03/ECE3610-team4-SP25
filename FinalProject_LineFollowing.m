@@ -184,6 +184,7 @@ end
 %% CODES FOR EACH PATH
 % Remind that the path codes should start away right after the wand selection
 % Merge below codes with above wand code later with if/else or case conditions
+% 이거는 최종 조립 순서임!
 
 
 %*****************QUESTION*******************
@@ -251,6 +252,7 @@ odometry(nb, minVals, maxVals);
 % % Test helper functions
 % turnRight90(nb);
 % turnLeft90(nb);
+
 
 % lineFollowing(nb, minVals, maxVals);
 % turnTillLine();
@@ -337,7 +339,7 @@ end
 
 % 2. Wall Following Fucntion
 
-% 혹은 이렇게 생각해봐도 될 것 같음
+% 코드가 너무 복잡하게 느껴지면 이렇게 생각해봐도 될 것 같음
 % 검정 가로선 만남 -> 정렬 -> 검정 가로선 벗어나기
 % 이후 벽앞까지 도달
 % 90도 회전
@@ -412,10 +414,16 @@ function wallFollowing(nb)
     nb.setMotor(1, 0); nb.setMotor(2, 0);
 end
 
+
 % 3. Color Detection Function
+
+% (Need to configure more)
 function colorDetection(nb, minVals, maxVals)
     disp("Starting COLOR DETECTION...");
+    % 현재 생각하는건, values = nb.colorRead(); 이걸로 색깔측정될때까지 직진
+    % 이후 values 값 저장
 end
+
 
 % 4. Odometry Function
 % (Straight-line)
@@ -532,14 +540,14 @@ end
 % function turnLeft90(nb)
 %     nb.setMotor(1, 0);      % Test the speed
 %     nb.setMotor(2, 0);   
-%     pause(2);               % Test the time
+%     pause(2);               % Test the pause time
 %     setMotorsToZero(nb);
 % end
 
 % function turnRigt90(nb)
 %     nb.setMotor(1, 0);      % Test the speed 
 %     nb.setMotor(2, 0);      
-%     pause(2);               % Test the time
+%     pause(2);               % Test the pause time
 %     setMotorsToZero(nb);
 % end
 
