@@ -308,24 +308,29 @@ clear all
 function mainLineFollowing(nb, minVals, maxVals)
     disp("Starting LINE FOLLOWING...");
 
-    if allDark(nb) == 1
-        % Follow the 'S' curved line till black horizontal line detected
-        % If black horizontal line detected, do a 180 degree turn
-        % Fix the lineFollowing function for the robot to go through this section
-        lineFollowing(nb, minVals, maxVals);
-    else
-        
+    % When detection is on line, keep follow the line
+    % When detection is on the horizontal black line, turn 180 degrees
+    while true
+        if allDark(nb) == 1
+            % Fix the 'lineFollowing' function for the robot to go through this section
+            lineFollowing(nb, minVals, maxVals);
+        else
+            % Make a 180 degree turn
+            turnTillLine(nb);
+            break;
+        end
     end
 
-    % Follow the 'S' curved line till black horizontal line detected
-    % If black horizontal line detected, do a 180 degree turn
-    % Fix the lineFollowing function for the robot to go through this section
-    lineFollowing(nb, minVals, maxVals);
-
-    
-    % Follow the 'S' curved line again till black horizontal line detected
-    % If black horizontal line detected, escape this function
-    lineFollowing(nb, minVals, maxVals);
+    % Now go back to the beginning
+    while true
+        if allDark(nb) == 1
+            % Fix the 'lineFollowing' function for the robot to go through this section
+            lineFollowing(nb, minVals, maxVals);
+        else
+            setMotorsToZero(nb);
+            break;
+        end
+    end
 
 end
 
