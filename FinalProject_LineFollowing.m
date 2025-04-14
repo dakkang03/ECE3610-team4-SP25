@@ -245,11 +245,11 @@ odometry(nb, minVals, maxVals);
 
 % % Test helper functions
 turnRight90(nb);
-turnLeft90(nb);
+% turnLeft90(nb);
 
-
+% turnRight45(nb);
 % lineFollowing(nb, minVals, maxVals);
-% turnTillLine();
+% turnTillLine(nb);
 % attemptCenter();
 % turnOffLine();
 % kickMotors(nb);
@@ -412,10 +412,38 @@ end
 % 3. Color Detection Function
 
 % (Need to configure more)
+%============================================CHANGED==============================================%
 function colorDetection(nb, minVals, maxVals)
     disp("Starting COLOR DETECTION...");
-    % 현재 생각하는건, values = nb.colorRead(); 이걸로 색깔측정될때까지 직진
-    % 이후 values 값 저장
+    
+    nb.initColor();
+    %Take a single RGB color sensor reading
+    values = nb.colorRead();
+
+    %The sensor values are saved as fields in a structure: 
+    red = values.red;
+    green = values.green;
+    blue = values.blue;
+    fprintf('red: %.2f, green: %.2f, blue: %.2f\n', red, green, blue); %초기값 잘 감지하는지 확인
+
+    %45도 회전 R>B&&G => left // B>R&&G =>right
+    if red>(green&&blue)
+        turnLeft45(nb);
+        colorConfirm=nb.colorRead();
+        confirmRed=colorConfirm.red;
+
+        if(confirmRed==red)
+            nb.setMotor(1, 0); nb.setMotor(2, 0);
+        end
+    elseif blue>(red&&green)
+        trunRight45(nb);
+         colorConfirm=nb.colorRead();
+        confirmBlue=colorConfirm.blue;
+
+        if(confirmBlue==blue)
+            nb.setMotor(1, 0); nb.setMotor(2, 0);
+        end
+    end
 end
 
 
@@ -502,19 +530,48 @@ end
 % 모터 속도 변경하려면 -> 40
 % 90도 안도는 것 같으면 90 수 바꾸기
 % 오른쪽으로 회전
-% function turnRight90(nb)
-%     nb.encoderRead(1); nb.encoderRead(2); pause(0.1);
-%     enc1 = 0; enc2 = 0;
-%     nb.setMotor(1, 0); nb.setMotor(2, 15);
-%     while abs(enc1) < 90  % 90도 안되면 바꾸기
-%         val1 = nb.encoderRead(1);
-%         val2 = nb.encoderRead(2);
-%         enc1 = enc1 + val1.counts;
-%         enc2 = enc2 + val2.counts;
-%     end
-%     setMotorsToZero(nb);
-% end
+% 오른쪽으로 90도 회전
+function turnRight90(nb)
+    init1 = nb.encoderRead(1).counts;  % 초기값 저장
+    init2 = nb.encoderRead(2).counts;
 
+    nb.setMotor(1, 0); nb.setMotor(2, 13);
+
+    while true
+        val1 = nb.encoderRead(1).counts;
+        val2 = nb.encoderRead(2).counts;
+
+        delta1 = abs(val1 - init1);  % 실제 이동량 계산
+        delta2 = abs(val2 - init2);
+        avg = (delta1 + delta2) / 2;
+
+        if init2 >= 100
+            break;
+        end
+    end
+    setMotorsToZero(nb);
+end
+
+function turnRight45(nb)
+    init1 = nb.encoderRead(1).counts;  % 초기값 저장
+    init2 = nb.encoderRead(2).counts;
+
+    nb.setMotor(1, 0); nb.setMotor(2, 15);
+
+    while true
+        val1 = nb.encoderRead(1).counts;
+        val2 = nb.encoderRead(2).counts;
+
+        delta1 = abs(val1 - init1);  % 실제 이동량 계산
+        delta2 = abs(val2 - init2);
+        avg = (delta1 + delta2) / 2;
+
+        if avg >= 45
+            break;
+        end
+    end
+    setMotorsToZero(nb);
+end
 % % 왼쪽으로 회전
 % function turnLeft90(nb)
 %     nb.encoderRead(1); nb.encoderRead(2); pause(0.1);
@@ -531,22 +588,19 @@ end
 
 
 % Test these codes if above turn90s do not work
-function turnLeft90(nb)
-    nb.setMotor(1, 13);      % Test the speed
-    nb.setMotor(2, 0);   
-    pause(1.5);               % Test the pause time
-    setMotorsToZero(nb);
-end
-
-function turnRight90(nb)
-    nb.setMotor(1, 0);      % Test the speed 
-    nb.setMotor(2, 13);      
-    pause(1.5);               % Test the pause time
-    setMotorsToZero(nb);
-end
-
-
-
+% function turnLeft90(nb)
+%     nb.setMotor(1, 13);      % Test the speed
+%     nb.setMotor(2, 0);   
+%     pause(1.5);               % Test the pause time
+%     setMotorsToZero(nb);
+% end
+% 
+% function turnRight90(nb)
+%     nb.setMotor(1, 0);      % Test the speed 
+%     nb.setMotor(2, 13);      
+%     pause(1.5);               % Test the pause time
+%     setMotorsToZero(nb);
+% end
 
 
 % initAllSensors(): an all-in-one function to initialize the needed
@@ -574,18 +628,21 @@ end
 % the reflectance sensor reads a line detected condition.
 function turnTillLine(nb)
     nb.initReflectance();
-    threshold = 200;    % Adjust threshold as needed
+    threshold = 300;    % Adjust threshold as needed
+    nb.setMotor(1, 12);
+    nb.setMotor(2, -12);
+    pause(0.2);
     while true
         vals = nb.reflectanceRead();
-        readings = [vals.one, vals.two, vals.three, vals.four];
+        % readings = [vals.one, vals.two, vals.three, vals.four];
       
-        if any(readings < threshold)
+        if (vals.two > threshold || vals.three > threshold)
             break;
         end
   
         % Rotate in place by driving wheels in opposite directions
-        nb.setMotor(1, 20);  % ex) -50
-        nb.setMotor(2, -20);  % ex) 50
+        nb.setMotor(1, 12);  % ex) -50
+        nb.setMotor(2, -12);  % ex) 50
     end
     setMotorsToZero(nb);
 end
