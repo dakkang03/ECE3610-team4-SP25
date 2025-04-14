@@ -143,8 +143,7 @@ fprintf(['\nCalibrated Reflectance Values:\n' ...
 % (Above is the hint from our document)
 
 %Comment: Think we need add the data file as we did in the last intel lab
-clc
-clear all
+
 wand = nanobot('COM5', 115200, 'serial');
 %% Load CNN model (0 vs 1)
 cnnData=load('trainedCNN_01.mat');
@@ -164,8 +163,6 @@ while ~confirmed
         disp("Gestures did not match. Try again.");
     end
 end
-%% REFLECTANCE CALIBRATION
-[minVals, maxVals] = calibrateReflectance(nb);
 %% EXECUTE BASED ON GESTURE
 if gesture == 0
     disp("Path 0: LINE → WALL → COLOR → HOME");
@@ -177,10 +174,7 @@ elseif gesture == 1
     lineFollowing(nb, minVals, maxVals);
 end
 
-
 % ****************************************************** End of Wand Code
-
-
 %% CODES FOR EACH PATH
 % Remind that the path codes should start away right after the wand selection
 % Merge below codes with above wand code later with if/else or case conditions
@@ -250,8 +244,8 @@ odometry(nb, minVals, maxVals);
 % *******************************************************************
 
 % % Test helper functions
-% turnRight90(nb);
-% turnLeft90(nb);
+turnRight90(nb);
+turnLeft90(nb);
 
 
 % lineFollowing(nb, minVals, maxVals);
@@ -508,48 +502,48 @@ end
 % 모터 속도 변경하려면 -> 40
 % 90도 안도는 것 같으면 90 수 바꾸기
 % 오른쪽으로 회전
-function turnRight90(nb)
-    nb.encoderRead(1); nb.encoderRead(2); pause(0.1);
-    enc1 = 0; enc2 = 0;
-    nb.setMotor(1, 40); nb.setMotor(2, -40);
-    while abs(enc1) < 90  % 90도 안되면 바꾸기
-        val1 = nb.encoderRead(1);
-        val2 = nb.encoderRead(2);
-        enc1 = enc1 + val1.counts;
-        enc2 = enc2 + val2.counts;
-    end
-    setMotorsToZero(nb);
-end
+% function turnRight90(nb)
+%     nb.encoderRead(1); nb.encoderRead(2); pause(0.1);
+%     enc1 = 0; enc2 = 0;
+%     nb.setMotor(1, 0); nb.setMotor(2, 15);
+%     while abs(enc1) < 90  % 90도 안되면 바꾸기
+%         val1 = nb.encoderRead(1);
+%         val2 = nb.encoderRead(2);
+%         enc1 = enc1 + val1.counts;
+%         enc2 = enc2 + val2.counts;
+%     end
+%     setMotorsToZero(nb);
+% end
 
-% 왼쪽으로 회전
-function turnLeft90(nb)
-    nb.encoderRead(1); nb.encoderRead(2); pause(0.1);
-    enc1 = 0; enc2 = 0;
-    nb.setMotor(1, -40); nb.setMotor(2, 40);
-    while abs(enc1) < 90  % 90도 안되면 바꾸기
-        val1 = nb.encoderRead(1);
-        val2 = nb.encoderRead(2);
-        enc1 = enc1 + val1.counts;
-        enc2 = enc2 + val2.counts;
-    end
-    setMotorsToZero(nb);
-end
-
-
-% % Test these codes if above turn90s do not work
+% % 왼쪽으로 회전
 % function turnLeft90(nb)
-%     nb.setMotor(1, 0);      % Test the speed
-%     nb.setMotor(2, 0);   
-%     pause(2);               % Test the pause time
+%     nb.encoderRead(1); nb.encoderRead(2); pause(0.1);
+%     enc1 = 0; enc2 = 0;
+%     nb.setMotor(1, 15); nb.setMotor(2, 0);
+%     while abs(enc1) < 90  % 90도 안되면 바꾸기
+%         val1 = nb.encoderRead(1);
+%         val2 = nb.encoderRead(2);
+%         enc1 = enc1 + val1.counts;
+%         enc2 = enc2 + val2.counts;
+%     end
 %     setMotorsToZero(nb);
 % end
 
-% function turnRigt90(nb)
-%     nb.setMotor(1, 0);      % Test the speed 
-%     nb.setMotor(2, 0);      
-%     pause(2);               % Test the pause time
-%     setMotorsToZero(nb);
-% end
+
+% Test these codes if above turn90s do not work
+function turnLeft90(nb)
+    nb.setMotor(1, 13);      % Test the speed
+    nb.setMotor(2, 0);   
+    pause(1.5);               % Test the pause time
+    setMotorsToZero(nb);
+end
+
+function turnRight90(nb)
+    nb.setMotor(1, 0);      % Test the speed 
+    nb.setMotor(2, 13);      
+    pause(1.5);               % Test the pause time
+    setMotorsToZero(nb);
+end
 
 
 
