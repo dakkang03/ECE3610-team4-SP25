@@ -247,6 +247,7 @@ end
 % TEST THE WALL FOLLOWING, FINISH IT
 % TEST THE WAND AND SEE IF IT's GOING TO THE RIGHT IF/ELSE STATEMENT
 % *******************************************************************
+wallFollowing(nb);
 
 % % Test helper functions
 % turnRight90(nb);
@@ -264,6 +265,15 @@ end
 % nb.setMotor(2, 20);
 % setMotorsToZero(nb);
 
+% while true
+%     detectDark = allDark(nb);
+%     nb.setMotor(1, 10);
+%     nb.setMotor(2, 10);
+%     if(detectDark == 1)
+%         setMotorsToZero(nb);
+%         break;
+%     end
+% end
 
 % % Test WHILE LOOPS here!
 
@@ -366,33 +376,32 @@ function wallFollowing(nb)
     turnRight90(nb);
 
     while true
-        leftDistance = nb.ultrasonicRead1()
+        leftDistance = nb.ultrasonicRead1();
         detectDark = allDark(nb);
 
-        nb.setMotor(1, 10);
-        nb.setMotor(2, 10);
+        nb.setMotor(1, 7);
+        nb.setMotor(2, 7);
 
-        % fix distance thresholds
-        if(leftDistance > 200)
-            % This will turn direction
-            while leftDistance > 200
-                nb.setMotor(1, 8);
-                nb.setMotor(1, -8);
-                if leftDistance <= 200
-                    break;
-                end
-            end
-        end
-
+        % if it reaches to the wall following starting point, break
         if (detectDark == 1)
             turnRight90(nb);
             % 선위로 정렬하는 helper function써야할수도
             break;
         end
+        
+        while leftDistance > 200
+            leftDistance = nb.ultrasonicRead1();
+            nb.setMotor(1, 7);
+            nb.setMotor(2, -7);
+            if leftDistance <= 200
+                break;
+            end
+        end
     
     end
 
 end
+
 
 
 % 3. Color Detection Function
@@ -453,7 +462,6 @@ end
 function odometry(nb, minVals, maxVals)
     disp("Starting ODOMETRY...");
     colorDetection(nb);
-
 end
 
 
@@ -580,54 +588,126 @@ end
 
 
 % Test these codes if above turn90s do not work
+% function turnLeft90(nb)
+%     nb.setMotor(1, 13);      % Test the speed
+%     nb.setMotor(2, 0);   
+%     pause(1.5);               % Test the pause time
+%     setMotorsToZero(nb);
+% end
+% 
+% function turnRight90(nb)
+%     nb.setMotor(1, 0);      % Test the speed 
+%     nb.setMotor(2, 13);      
+%     pause(1);               % Test the pause time
+%     setMotorsToZero(nb);
+% end
+
 function turnLeft90(nb)
-    nb.setMotor(1, 13);      % Test the speed
-    nb.setMotor(2, 0);   
-    pause(1.5);               % Test the pause time
+    disp("Turning LEFT 90°");
+
+    % 기준값 저장
+    start = nb.encoderRead(1).counts;
+
+    targetDelta = 1300;  % 
+    nb.setMotor(1, 12);
+    nb.setMotor(2, 0);  % 느린 속도 추천
+    val = 0;
+    while true
+        val = val + abs(nb.encoderRead(1).counts);
+        delta = val;
+        disp(val);
+        % delta = abs(val - start);
+        fprintf("Encoder: %d,  Delta: %d\n", val, delta);  % 👈 확인용
+        if delta >= targetDelta
+            break;
+        end
+    end
+
+
     setMotorsToZero(nb);
+    pause(0.3);  % 안정화
 end
 
+
 function turnRight90(nb)
-    nb.setMotor(1, 0);      % Test the speed 
-    nb.setMotor(2, 13);      
-    pause(1.5);               % Test the pause time
+    disp("Turning LEFT 90°");
+
+    % 기준값 저장
+    start = nb.encoderRead(2).counts;
+
+    targetDelta = 1300;  % 
+    nb.setMotor(1, 0);
+    nb.setMotor(2, 12);  % 느린 속도 추천
+    val = 0;
+    while true
+        val = val + nb.encoderRead(2).counts;
+        delta = val;
+        disp(val);
+        % delta = abs(val - start);
+        fprintf("Encoder: %d,  Delta: %d\n", val, delta);  % 👈 확인용
+        if delta >= targetDelta
+            break;
+        end
+    end
+
+
     setMotorsToZero(nb);
+    pause(0.3);  % 안정화
 end
 
 %=========================================================================%
 function turnLeft45(nb)
-    nb.setEncoderCounts(2, 0);
-    target = 720;  % 45도
+    disp("Turning LEFT 45°");
 
-    nb.setMotor(1, 0);
-    nb.setMotor(2, 20);
+    % 기준값 저장
+    start = nb.encoderRead(1).counts;
 
+    targetDelta = 650;  % 실험 기반으로 튜닝 (약 45도)
+    nb.setMotor(1, 12);
+    nb.setMotor(2, 0);  % 느린 속도 추천
+    val = 0;
     while true
-        val = nb.encoderRead(2);
-        if val.counts >= target
+        val = val + abs(nb.encoderRead(1).counts);
+        delta = val;
+        disp(val);
+        % delta = abs(val - start);
+        fprintf("Encoder: %d,  Delta: %d\n", val, delta);  % 👈 확인용
+        if delta >= targetDelta
             break;
         end
     end
 
+
     setMotorsToZero(nb);
+    pause(0.3);  % 안정화
 end
+
 
 function turnRight45(nb)
-    nb.setEncoderCounts(1, 0);
-    target = 720;  % 45도
+    disp("Turning LEFT 45°");
 
-    nb.setMotor(1, 20);
-    nb.setMotor(2, 0);
+    % 기준값 저장
+    start = nb.encoderRead(2).counts;
 
+    targetDelta = 650;  % 실험 기반으로 튜닝 (약 45도)
+    nb.setMotor(1, 0);
+    nb.setMotor(2, 12);  % 느린 속도 추천
+    val = 0;
     while true
-        val = nb.encoderRead(1);
-        if val.counts >= target
+        val = val + nb.encoderRead(2).counts;
+        delta = val;
+        disp(val);
+        % delta = abs(val - start);
+        fprintf("Encoder: %d,  Delta: %d\n", val, delta);  % 👈 확인용
+        if delta >= targetDelta
             break;
         end
     end
-    setMotorsToZero(nb);
-end
 
+
+    setMotorsToZero(nb);
+    pause(0.3);  % 안정화
+end
 %=========================================================================%
 
 % initAllSensors(): an all-in-one function to initialize the needed
