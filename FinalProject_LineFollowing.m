@@ -164,70 +164,75 @@ while ~confirmed
     end
 end
 %% EXECUTE BASED ON GESTURE
+% When gesture is 0
 if gesture == 0
-    disp("Path 0: LINE → WALL → COLOR → HOME");
-    lineFollowing(nb, minVals, maxVals);
-    wallFollowing(wand);
+
+    disp("Path 0: LINE → WALL → COLOR");
+
+    % Line Following
+    % Turn left for the line following track
+    turnLeftt90(nb);
+
+    % Main line tracking function 
+    mainLineFollowing(nb, minVals, maxVals);
+    % Finishes at the starting position, the horizontal line now    
+
+    % Should move forward till the next horizontal line
+    turnOffLine(nb);
+    while true
+        lineFollowing(nb);
+        detectDark = allDark(nb);
+        if (detectDark == 1)
+            setMotorsToZero(nb);
+            break;
+        end
+    end
+    % Now it should be positioned at the horiz. line right before the
+    % wall following
+
+    % Main wall following function
+    wallFollowing(nb);
+    % Should be on the track of the line
+
+    % Move back to the beginning position
+    detectCount = 0;
+    while true
+        lineFollowing(nb);
+        detectDark = allDark(nb);
+        if (detectDark == 1)
+            detectCount = detectCount + 1;
+            if (detectCount == 2)
+                setMotorsToZero(nb);
+                break;
+            end
+        end
+    end
+    % Should be at the beginning point
+
+    % Turn right for the last section
+    turnRight90(nb);
+    % Move forward till the color section
+    while true
+        lineFollowing(nb);
+        detectDark = allDark(nb);
+        if (detectDark == 1)
+            setMotorsToZero(nb);
+            break;
+        end
+    end
+    colorDetection(nb);
+
+    % Might think of combining odometry & color sensing together
+    % 오늘 토론해볼것
+
+% When gesture is 1
 elseif gesture == 1
-    disp("Path 1: WALL → LINE → COLOR → HOME");
+    disp("Path 1: WALL → LINE → COLOR");
     wallFollowing(nb);
     lineFollowing(nb, minVals, maxVals);
 end
 
-% ****************************************************** End of Wand Code
-%% CODES FOR EACH PATH
-% Remind that the path codes should start away right after the wand selection
-% Merge below codes with above wand code later with if/else or case conditions
-% 이거는 최종 조립 순서임!
-
-
-%*****************QUESTION*******************
-% Do we have to set the robot back home?(to the starting position?)
-%********************************************
-
-
-% PATH 0: LINE, WALL, COLOR, (HOME)
-
-% 1. Turn left
-turnLeftt90(nb);
-
-% 2. Main line tracking function
-mainLineFollowing(nb, minVals, maxVals);
-
-% 3. Wall following function
-wallFollowing(nb);
-
-% 4. Turn right
-turnRight90(nb);
-
-% 5. Odometry & Color detection 
-lineFollowing(nb);
-colorDetection(nb, minVals, maxVals);
-
-odometry(nb, minVals, maxVals);
-
-
-
-% PATH 1: WALL, LINE, COLOR, (HOME)
-
-% 1. Turn right
-turnRight90(nb);
-
-% 2. Wall following function
-wallFollowing(nb);
-
-% 3. Main line tracking function
-mainLineFollowing(nb, minVals, maxVals);
-
-% 4. Turn left
-turnLeftt90(nb);
-
-% 5. Odometry & Color detection
-lineFollowing(nb);
-colorDetection(nb, minVals, maxVals);
-
-odometry(nb, minVals, maxVals);
-
+% ****************************************************** End of Main Code
 
 
 
@@ -244,7 +249,7 @@ odometry(nb, minVals, maxVals);
 % *******************************************************************
 
 % % Test helper functions
-turnRight90(nb);
+% turnRight90(nb);
 % turnLeft90(nb);
 
 % turnRight45(nb);
@@ -307,7 +312,8 @@ function mainLineFollowing(nb, minVals, maxVals)
     % When detection is on line, keep follow the line
     % When detection is on the horizontal black line, turn 180 degrees
     while true
-        if allDark(nb) == 1
+        detectDark = allDark(nb);
+        if detectDark == 1
             % Fix the 'lineFollowing' function for the robot to go through this section
             lineFollowing(nb, minVals, maxVals);
         else
@@ -319,7 +325,8 @@ function mainLineFollowing(nb, minVals, maxVals)
 
     % Now go back to the beginning
     while true
-        if allDark(nb) == 1
+        detectDark = allDark(nb);
+        if detectDark == 1
             % Fix the 'lineFollowing' function for the robot to go through this section
             lineFollowing(nb, minVals, maxVals);
         else
@@ -353,59 +360,38 @@ end
 
 function wallFollowing(nb)
     disp("Starting WALL FOLLOWING...");
-    scaleFactor = 0.01615;
-    targetDist = 10;    % cm / 값 줄여도 될 듯
-    kP = 3;             % need to change
-    baseSpeed = 50;     % base motor speed
-    turnCounts = 100;   % 90 degree turning encoder count ( need to change)
 
-    % Step 1: Advance until wall
+    approachWall(nb);
+
+    turnRight90(nb);
+
     while true
-        front = nb.ultrasonicRead1() * scaleFactor;
-        if front < 15
-            nb.setMotor(1, 0); nb.setMotor(2, 0);
-            break;
-        else
-            nb.setMotor(1, baseSpeed); nb.setMotor(2, baseSpeed);
-        end
-        pause(0.05);
-    end
+        leftDistance = nb.ultrasonicRead1()
+        detectDark = allDark(nb);
 
-    % Step 2: Turn right
-    nb.encoderRead(1); nb.encoderRead(2); pause(0.1);
-    enc1 = 0; enc2 = 0;
-    nb.setMotor(1, 50); nb.setMotor(2, -50);
-    while abs(enc1) < turnCounts || abs(enc2) < turnCounts
-        val1 = nb.encoderRead(1);
-        val2 = nb.encoderRead(2);
-        enc1 = enc1 + val1.counts;
-        enc2 = enc2 + val2.counts;
-        pause(0.01);
-    end
-    nb.setMotor(1, 0); nb.setMotor(2, 0); pause(0.3);
+        nb.setMotor(1, 10);
+        nb.setMotor(2, 10);
 
-    % Step 3: Follow wall
-    while true
-        reflect = nb.reflectanceRead();
-        sensors = [reflect.one, reflect.two, reflect.three, reflect.four, reflect.five, reflect.six];
-        if all(sensors > 800)
-            break;
+        % fix distance thresholds
+        if(leftDistance > 200)
+            % This will turn direction
+            while leftDistance > 200
+                nb.setMotor(1, 8);
+                nb.setMotor(1, -8);
+                if leftDistance <= 200
+                    break;
+                end
+            end
         end
 
-        left = nb.ultrasonicRead2() * scaleFactor;
-        error = targetDist - left;
-        correction = kP * error;
-
-        leftSpeed = baseSpeed - correction;
-        rightSpeed = baseSpeed + correction;
-        leftSpeed = max(min(leftSpeed, 100), -100);
-        rightSpeed = max(min(rightSpeed, 100), -100);
-
-        nb.setMotor(1, round(leftSpeed));
-        nb.setMotor(2, round(rightSpeed));
-        pause(0.05);
+        if (detectDark == 1)
+            turnRight90(nb);
+            % 선위로 정렬하는 helper function써야할수도
+            break;
+        end
+    
     end
-    nb.setMotor(1, 0); nb.setMotor(2, 0);
+
 end
 
 
@@ -413,10 +399,10 @@ end
 
 % (Need to configure more)
 %============================================CHANGED==============================================%
-function colorDetection(nb, minVals, maxVals)
+function colorDetection(nb)
     disp("Starting COLOR DETECTION...");
     
-    nb.initColor();
+    % nb.initColor();
     %Take a single RGB color sensor reading
     values = nb.colorRead();
 
@@ -429,19 +415,20 @@ function colorDetection(nb, minVals, maxVals)
     %45도 회전 R>B&&G => left // B>R&&G =>right
     if red>(green&&blue)
         turnLeft45(nb);
-        colorConfirm=nb.colorRead();
-        confirmRed=colorConfirm.red;
+        colorConfirm = nb.colorRead();
+        confirmRed = colorConfirm.red;
 
-        if(confirmRed==red)
-            nb.setMotor(1, 0); nb.setMotor(2, 0);
+        if(confirmRed == red)
+            setMotorsToZero(nb);
         end
+
     elseif blue>(red&&green)
         trunRight45(nb);
-         colorConfirm=nb.colorRead();
-        confirmBlue=colorConfirm.blue;
+        colorConfirm = nb.colorRead();
+        confirmBlue = colorConfirm.blue;
 
-        if(confirmBlue==blue)
-            nb.setMotor(1, 0); nb.setMotor(2, 0);
+        if(confirmBlue == blue)
+            setMotorsToZero(nb);
         end
     end
 end
@@ -527,51 +514,51 @@ end
 % turn 90 right, turn 90 left helper function 짜보기
 % 그 외 필요한거 찾아보기
 
-% 모터 속도 변경하려면 -> 40
-% 90도 안도는 것 같으면 90 수 바꾸기
-% 오른쪽으로 회전
-% 오른쪽으로 90도 회전
-function turnRight90(nb)
-    init1 = nb.encoderRead(1).counts;  % 초기값 저장
-    init2 = nb.encoderRead(2).counts;
+% % 모터 속도 변경하려면 -> 40
+% % 90도 안도는 것 같으면 90 수 바꾸기
+% % 오른쪽으로 회전
+% % 오른쪽으로 90도 회전
+% function turnRight90(nb)
+%     init1 = nb.encoderRead(1).counts;  % 초기값 저장
+%     init2 = nb.encoderRead(2).counts;
 
-    nb.setMotor(1, 0); nb.setMotor(2, 13);
+%     nb.setMotor(1, 0); nb.setMotor(2, 13);
 
-    while true
-        val1 = nb.encoderRead(1).counts;
-        val2 = nb.encoderRead(2).counts;
+%     while true
+%         val1 = nb.encoderRead(1).counts;
+%         val2 = nb.encoderRead(2).counts;
 
-        delta1 = abs(val1 - init1);  % 실제 이동량 계산
-        delta2 = abs(val2 - init2);
-        avg = (delta1 + delta2) / 2;
+%         delta1 = abs(val1 - init1);  % 실제 이동량 계산
+%         delta2 = abs(val2 - init2);
+%         avg = (delta1 + delta2) / 2;
 
-        if init2 >= 100
-            break;
-        end
-    end
-    setMotorsToZero(nb);
-end
+%         if init2 >= 100
+%             break;
+%         end
+%     end
+%     setMotorsToZero(nb);
+% end
 
-function turnRight45(nb)
-    init1 = nb.encoderRead(1).counts;  % 초기값 저장
-    init2 = nb.encoderRead(2).counts;
+% function turnRight45(nb)
+%     init1 = nb.encoderRead(1).counts;  % 초기값 저장
+%     init2 = nb.encoderRead(2).counts;
 
-    nb.setMotor(1, 0); nb.setMotor(2, 15);
+%     nb.setMotor(1, 0); nb.setMotor(2, 15);
 
-    while true
-        val1 = nb.encoderRead(1).counts;
-        val2 = nb.encoderRead(2).counts;
+%     while true
+%         val1 = nb.encoderRead(1).counts;
+%         val2 = nb.encoderRead(2).counts;
 
-        delta1 = abs(val1 - init1);  % 실제 이동량 계산
-        delta2 = abs(val2 - init2);
-        avg = (delta1 + delta2) / 2;
+%         delta1 = abs(val1 - init1);  % 실제 이동량 계산
+%         delta2 = abs(val2 - init2);
+%         avg = (delta1 + delta2) / 2;
 
-        if avg >= 45
-            break;
-        end
-    end
-    setMotorsToZero(nb);
-end
+%         if avg >= 45
+%             break;
+%         end
+%     end
+%     setMotorsToZero(nb);
+% end
 % % 왼쪽으로 회전
 % function turnLeft90(nb)
 %     nb.encoderRead(1); nb.encoderRead(2); pause(0.1);
@@ -588,19 +575,19 @@ end
 
 
 % Test these codes if above turn90s do not work
-% function turnLeft90(nb)
-%     nb.setMotor(1, 13);      % Test the speed
-%     nb.setMotor(2, 0);   
-%     pause(1.5);               % Test the pause time
-%     setMotorsToZero(nb);
-% end
-% 
-% function turnRight90(nb)
-%     nb.setMotor(1, 0);      % Test the speed 
-%     nb.setMotor(2, 13);      
-%     pause(1.5);               % Test the pause time
-%     setMotorsToZero(nb);
-% end
+function turnLeft90(nb)
+    nb.setMotor(1, 13);      % Test the speed
+    nb.setMotor(2, 0);   
+    pause(1.5);               % Test the pause time
+    setMotorsToZero(nb);
+end
+
+function turnRight90(nb)
+    nb.setMotor(1, 0);      % Test the speed 
+    nb.setMotor(2, 13);      
+    pause(1.5);               % Test the pause time
+    setMotorsToZero(nb);
+end
 
 
 % initAllSensors(): an all-in-one function to initialize the needed
@@ -653,6 +640,7 @@ end
 % to slowly center the array on the line.
 
 % 가로줄을 감지 후, 출발하기전에 정비하는 느낌
+% 이것도 쓰일진 모르겠음
 
 function attemptCenter(nb)
     threshold = '?';    % Adjust threshold as needed
@@ -697,6 +685,7 @@ end
 
 % 이 함수는 모터를 정렬하기 위한 함수임
 % 과하면은 튀어나가므로 속도를 굉장히 짧게 가져가야함
+% 아마 안쓰일듯...?
 function kickMotors(nb)
     nb.setMotor(1, 20);    % ← 테스트 해보고 높은값 넣기
     nb.setMotor(2, 20);  
@@ -708,7 +697,7 @@ end
 %  approachWall(): drives in a straight line until the front 
 % ultrasonic sensor reads below a certain value.
 function approachWall(nb)
-    targetDistance = 1000;   % Target distance
+    targetDistance = 1000;  % 조금 더 줄여보기
     scaleFactor = 1;        % Might not need this
   
     while true
@@ -732,15 +721,14 @@ end
 % the values are above the threshold needed to classify as “dark.”
 % Returns true/false.
 
-% 0이면 검정색 위, 1이면 흰색 위
-% 이게 되는지 확인하고, 위에 helper function 이걸로 대체하기
-
-%지금 일부만 올라가도 검정색 가로줄 위에 가있다고 인식됨
 function result = allDark(nb)
     nb.initReflectance();
     read = nb.reflectanceRead();
     readings = [read.one, read.two, read.three, read.four];
-    result = all(readings < 300);
+
+    % if all readings are black, then return 1
+    darkCount = sum(readings > 300);
+    result = (darkCount == 4);
 end
 
 
@@ -752,11 +740,11 @@ end
 
 
 % wand gesture function
-function gesture = recognizeGesture(wand, model)
 % recognizeGesture - Records a gesture and returns predicted digit (0~9)
 % wand  - wand-connected nanobot object
 % model - trained CNN model (e.g., myNeuralNetwork)
-    
+function gesture = recognizeGesture(wand, model)
+
     countdown("Gesture begins in", 3);
     wand.ledWrite(1);
     disp("Please make your gesture...");
