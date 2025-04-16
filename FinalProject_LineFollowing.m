@@ -396,42 +396,45 @@ end
 
 
 % 3. Color Detection Function
-
-% (Need to configure more)
 %============================================CHANGED==============================================%
 function colorDetection(nb)
     disp("Starting COLOR DETECTION...");
     
-    % nb.initColor();
-    %Take a single RGB color sensor reading
-    values = nb.colorRead();
+    nb.initColor();  % Color sensor initialization
 
-    %The sensor values are saved as fields in a structure: 
+    values = nb.colorRead();
     red = values.red;
     green = values.green;
     blue = values.blue;
-    fprintf('red: %.2f, green: %.2f, blue: %.2f\n', red, green, blue); %초기값 잘 감지하는지 확인
 
-    %45도 회전 R>B&&G => left // B>R&&G =>right
-    if red>(green&&blue)
+    fprintf('Initial RGB - R: %.2f, G: %.2f, B: %.2f\n', red, green, blue);
+
+    % If RED
+    if red > green && red > blue
         turnLeft45(nb);
         colorConfirm = nb.colorRead();
         confirmRed = colorConfirm.red;
 
-        if(confirmRed == red)
+        if abs(confirmRed - red) < 20
             setMotorsToZero(nb);
+            disp("Confirmed RED target.");
         end
 
-    elseif blue>(red&&green)
-        trunRight45(nb);
+    % If BLUE
+    elseif blue > red && blue > green
+        turnRight45(nb);
         colorConfirm = nb.colorRead();
         confirmBlue = colorConfirm.blue;
 
-        if(confirmBlue == blue)
+        if abs(confirmBlue - blue) < 20
             setMotorsToZero(nb);
+            disp("Confirmed BLUE target.");
         end
+    else
+        disp("Could not confidently detect RED or BLUE.");
     end
 end
+
 
 
 % 4. Odometry Function
