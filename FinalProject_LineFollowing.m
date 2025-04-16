@@ -251,7 +251,7 @@ end
 % % Test helper functions
 % turnRight90(nb);
 % turnLeft90(nb);
-
+% turnLeft45(nb);
 % turnRight45(nb);
 % lineFollowing(nb, minVals, maxVals);
 % turnTillLine(nb);
@@ -452,6 +452,8 @@ end
         % condition is met (e.g. the RGB sensor reads red)
 function odometry(nb, minVals, maxVals)
     disp("Starting ODOMETRY...");
+    colorDetection(nb);
+
 end
 
 
@@ -592,6 +594,41 @@ function turnRight90(nb)
     setMotorsToZero(nb);
 end
 
+%=========================================================================%
+function turnLeft45(nb)
+    nb.setEncoderCounts(2, 0);
+    target = 720;  % 45도
+
+    nb.setMotor(1, 0);
+    nb.setMotor(2, 20);
+
+    while true
+        val = nb.encoderRead(2);
+        if val.counts >= target
+            break;
+        end
+    end
+
+    setMotorsToZero(nb);
+end
+
+function turnRight45(nb)
+    nb.setEncoderCounts(1, 0);
+    target = 720;  % 45도
+
+    nb.setMotor(1, 20);
+    nb.setMotor(2, 0);
+
+    while true
+        val = nb.encoderRead(1);
+        if val.counts >= target
+            break;
+        end
+    end
+    setMotorsToZero(nb);
+end
+
+%=========================================================================%
 
 % initAllSensors(): an all-in-one function to initialize the needed
 % sensors that you can run once at the start of your program.
