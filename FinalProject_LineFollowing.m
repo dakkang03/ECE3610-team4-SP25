@@ -155,11 +155,11 @@ if gesture == 0
 
     % Line Following
     % Turn left for the line following track
-    % turnLeft90(nb);
-    % 
-    % % Main line tracking function 
-    % mainLineFollowing(nb, minVals, maxVals);
-    % Finishes at the starting position, the horizontal line now    
+    turnLeft90(nb);
+    
+    % Main line tracking function 
+    mainLineFollowing(nb, minVals, maxVals);
+    Finishes at the starting position, the horizontal line now    
 
     % Should move forward till the next horizontal line
     turnOffLine(nb);
@@ -175,7 +175,7 @@ if gesture == 0
     % wall following
 
     % Main wall following function
-    wallFollowing(nb);
+    wallFollowing(nb, minVals, maxVals);
     % Should be on the track of the line
 
     % Move back to the beginning position
@@ -204,12 +204,16 @@ if gesture == 0
             break;
         end
     end
-    colorDetection(nb);
+    odometry(nb);
 
     % Might think of combining odometry & color sensing together
     % 오늘 토론해볼것
 
 % When gesture is 1
+
+% 1은 학교가서 바로 짜겠습니다...
+% 0 파트에 kickMotors 필요한곳 찾아보기
+
 elseif gesture == 1
     disp("Path 1: WALL → LINE → COLOR");
     wallFollowing(nb);
@@ -416,10 +420,10 @@ end
         % until you read a new value greater than or equal to the current 
         % exceeded value), then proceed
 
-  function wallFollowing(nb)
+  function wallFollowing(nb, minVals, maxVals)
     disp("Starting WALL FOLLOWING...");
 
-    approachWall(nb);
+    approachWall(nb, minVals, maxVals);
 
     turnRightForWall(nb);
 
@@ -450,9 +454,20 @@ end
 
 end
 
-% 3. Color Detection Function
-%============================================CHANGED==============================================%
-function colorDetection(nb)
+
+% 3. Odometry Function
+% Set up PID loop
+	% Using measurements of wheel geometry, calculate the needed encoder 
+    % counts that each motor needs to go.
+	% Define a default speed for the robot to move at.
+	% Calculate the error as being the difference between the motor encoder 
+    % rates (either countspersec or counts divided by a measured dt).
+	% Keep track of the total number of encoder counts for one or both 
+    % motors and exit the loop and stop the motors once you reach the 
+    % number of encoder counts needed to travel a certain distance.
+		% Alternatively, you could just drive and continue until another 
+        % condition is met (e.g. the RGB sensor reads red)
+function odometry(nb)
     disp("Starting COLOR DETECTION...");
     
     nb.initColor();  % Color sensor initialization
@@ -473,7 +488,7 @@ function colorDetection(nb)
             confirmRed = colorConfirm.red;
             nb.setMotor(1,9);
             nb.setMotor(2,10);
-         
+            
             if abs(confirmRed - red) < 20
                 setMotorsToZero(nb);
                 disp("Confirmed RED target.");
@@ -488,7 +503,7 @@ function colorDetection(nb)
             confirmBlue = colorConfirm.blue;
             nb.setMotor(1,9);
             nb.setMotor(2,10);
-         
+            
             if abs(confirmBlue - blue) < 20
                 setMotorsToZero(nb);
                 disp("Confirmed Blue target.");
@@ -498,27 +513,7 @@ function colorDetection(nb)
     else
         disp("Could not confidently detect RED or BLUE.");
     end
-end
-
-
-
-% 4. Odometry Function
-% (Straight-line)
-% Set up PID loop
-	% Using measurements of wheel geometry, calculate the needed encoder 
-    % counts that each motor needs to go.
-	% Define a default speed for the robot to move at.
-	% Calculate the error as being the difference between the motor encoder 
-    % rates (either countspersec or counts divided by a measured dt).
-	% Keep track of the total number of encoder counts for one or both 
-    % motors and exit the loop and stop the motors once you reach the 
-    % number of encoder counts needed to travel a certain distance.
-		% Alternatively, you could just drive and continue until another 
-        % condition is met (e.g. the RGB sensor reads red)
-function odometry(nb, minVals, maxVals)
-    disp("Starting ODOMETRY...");
-    colorDetection(nb);
-end
+        end
 
 
 %% Helper Functions
@@ -919,7 +914,7 @@ function approachWall(nb, minVals, maxVals)
             setMotorsToZero(nb);
             break;  % When wall reached
         else
-            lineFollowing(nb,minVals, maxVals);
+            lineFollowingForWall(nb, minVals, maxVals)
         end
   
         pause(0.05); % Might not need this
