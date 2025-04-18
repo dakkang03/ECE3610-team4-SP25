@@ -529,10 +529,7 @@ end
 function lineFollowing(nb, minVals, maxVals)
     disp("Starting LINE FOLLOWING...");
 
-    threshold = 300;            % Reflectance 'dark' threshold (optional)
-    
     while true
-        front = nb.ultrasonicRead2();
 
         vals = nb.reflectanceRead();
         raw = [vals.one, vals.two, vals.three, vals.four, vals.five, vals.six];
@@ -554,10 +551,11 @@ function lineFollowing(nb, minVals, maxVals)
         vals.one, vals.two, vals.three, vals.four, vals.five, vals.six, error);
 
         % Exit condition: if robot lost the line a lot
-        % if sum(raw < 300) >= 5
-        %     setMotorsToZero(nb);
-        %     break;
-        % end
+        if sum(raw < 300) == 6
+            disp("OUT OF TRACK!!!");
+            setMotorsToZero(nb);
+            break;
+        end
     
         % ifelse 이용한 피드백
         if sum(raw(1:5) < 300) == 5 && raw(6) > 300
@@ -600,71 +598,89 @@ function lineFollowing(nb, minVals, maxVals)
     setMotorsToZero(nb);
 end
 
-% ********* TODO **********
-% turn 90 right, turn 90 left helper function 짜보기
-% 그 외 필요한거 찾아보기
+function lineFollowingForWall(nb, minVals, maxVals)
+    disp("Starting LINE FOLLOWING...");
+   
+    while true
+        % For the approach to the wall
+        front = nb.ultrasonicRead2();
+        tragetDistance = 300;
 
-% % 모터 속도 변경하려면 -> 40
-% % 90도 안도는 것 같으면 90 수 바꾸기
-% % 오른쪽으로 회전
-% % 오른쪽으로 90도 회전
-% function turnRight90(nb)
-%     init1 = nb.encoderRead(1).counts;  % 초기값 저장
-%     init2 = nb.encoderRead(2).counts;
+        vals = nb.reflectanceRead();
+        raw = [vals.one, vals.two, vals.three, vals.four, vals.five, vals.six];
+        calibrated = zeros(1, 6);
 
-%     nb.setMotor(1, 0); nb.setMotor(2, 13);
+        % Normalize reflectance values
+        for i = 1:6
+            calibrated(i) = (raw(i) - minVals(i)) / (maxVals(i) - minVals(i));
+            calibrated(i) = max(0, min(1, calibrated(i)));  % Clamp between 0 and 1
+        end
+    
+        % Compute weighted error: use your lab formula
+        error = calibrated(1)*(-3) + calibrated(2)*(-2) + calibrated(3)*(-1) + calibrated(4)*(1)+calibrated(5)*(2)+calibrated(6)*(3);
+    
+        fprintf(['Current reflectance read values are\n' ...
+        'one: %.2f, two: %.2f, three: %.2f, four: %.2f\n, five: %.2f\n, six: %.2f\n' ...
+        '*********************************************\n' ...
+        'Current error value is: %.2f\n'], ...
+        vals.one, vals.two, vals.three, vals.four, vals.five, vals.six, error);
 
-%     while true
-%         val1 = nb.encoderRead(1).counts;
-%         val2 = nb.encoderRead(2).counts;
+        % Exit condition: if robot lost the line a lot
+        if sum(raw < 300) == 6
+            disp("OUT OF TRACK!!!");
+            setMotorsToZero(nb);
+            break;
+        end
+    
+        % ifelse 이용한 피드백
+        % The first if statement is for the line approach
+        % Other statements are the same as original lineFollowing
+        if front < tragetDistance
+            setMotorsToZero(nb);
+            break;
 
-%         delta1 = abs(val1 - init1);  % 실제 이동량 계산
-%         delta2 = abs(val2 - init2);
-%         avg = (delta1 + delta2) / 2;
+        elseif sum(raw(1:5) < 300) == 5 && raw(6) > 300
+            nb.setMotor(1, 0);   
+            nb.setMotor(2, 10);         
+        elseif sum(raw(2:6) < 300) == 5 && raw(1) > 300
+            nb.setMotor(1, 10);  
+            nb.setMotor(2, 0);
+            
+        % basic error-based feedback
+        elseif abs(error) < 0.25
+            nb.setMotor(1, 9);
+            nb.setMotor(2, 9);
+        elseif error >= 0.25 && error < 0.5
+            nb.setMotor(1, 9);
+            nb.setMotor(2, 10);
+        elseif error >= 0.5 && error < 1
+            nb.setMotor(1, 9);
+            nb.setMotor(2, 11);
+        elseif error >= 1 && error < 7
+            nb.setMotor(1, 8);
+            nb.setMotor(2, 12);
+        elseif error <= -0.25 && error > -0.5
+            nb.setMotor(1, 10);
+            nb.setMotor(2, 9);
+        elseif error <= -0.5 && error > -1
+            nb.setMotor(1, 11);
+            nb.setMotor(2, 9);
+        elseif error <= -1 && error > -7
+            nb.setMotor(1, 12);
+            nb.setMotor(2, 8);
+        else
+            disp("ERROR's TOO HIGH!!!");
+            setMotorsToZero(nb);
+            break;
+        end
 
-%         if init2 >= 100
-%             break;
-%         end
-%     end
-%     setMotorsToZero(nb);
-% end
-
-% function turnRight45(nb)
-%     init1 = nb.encoderRead(1).counts;  % 초기값 저장
-%     init2 = nb.encoderRead(2).counts;
-
-%     nb.setMotor(1, 0); nb.setMotor(2, 15);
-
-%     while true
-%         val1 = nb.encoderRead(1).counts;
-%         val2 = nb.encoderRead(2).counts;
-
-%         delta1 = abs(val1 - init1);  % 실제 이동량 계산
-%         delta2 = abs(val2 - init2);
-%         avg = (delta1 + delta2) / 2;
-
-%         if avg >= 45
-%             break;
-%         end
-%     end
-%     setMotorsToZero(nb);
-% end
-% % 왼쪽으로 회전
-% function turnLeft90(nb)
-%     nb.encoderRead(1); nb.encoderRead(2); pause(0.1);
-%     enc1 = 0; enc2 = 0;
-%     nb.setMotor(1, 15); nb.setMotor(2, 0);
-%     while abs(enc1) < 90  % 90도 안되면 바꾸기
-%         val1 = nb.encoderRead(1);
-%         val2 = nb.encoderRead(2);
-%         enc1 = enc1 + val1.counts;
-%         enc2 = enc2 + val2.counts;
-%     end
-%     setMotorsToZero(nb);
-% end
+    end
+    
+    setMotorsToZero(nb);
+end
 
 
-% Test these codes if above turn90s do not work
+% Test these codes if other turn90s do not work
 % function turnLeft90(nb)
 %     nb.setMotor(1, 13);      % Test the speed
 %     nb.setMotor(2, 0);   
@@ -681,7 +697,7 @@ end
 
 function turnLeft90(nb)
     disp("Turning LEFT 90°");
-    targetDelta = 1300;
+    targetDelta = 1300;         % Might have to change this value
     nb.setMotor(1, 12);
     nb.setMotor(2, 0);
     val = 0;
@@ -814,7 +830,7 @@ function turnTillLine(nb)
         vals = nb.reflectanceRead();
         % readings = [vals.one, vals.two, vals.three, vals.four];
       
-        if (vals.two > threshold || vals.three > threshold)
+        if (vals.three > threshold || vals.four > threshold)
             break;
         end
   
@@ -826,30 +842,30 @@ function turnTillLine(nb)
 end
 
 
-%  attemptCenter(): once a line is detected under the reflectance 
-% array, kicks the motors before setting them to zero and looping 
-% to slowly center the array on the line.
+% %  attemptCenter(): once a line is detected under the reflectance 
+% % array, kicks the motors before setting them to zero and looping 
+% % to slowly center the array on the line.
 
-% 가로줄을 감지 후, 출발하기전에 정비하는 느낌
-% 이것도 쓰일진 모르겠음
+% % 가로줄을 감지 후, 출발하기전에 정비하는 느낌
+% % 이것도 쓰일진 모르겠음
 
-function attemptCenter(nb)
-    threshold = '?';    % Adjust threshold as needed
+% function attemptCenter(nb)
+%     threshold = '?';    % Adjust threshold as needed
     
-    % allDark 헬퍼 함수 되는지 확인하고 대체
-    while true
-        vals = nb.reflectanceRead();
-        readings = [vals.one, vals.two, vals.three, vals.four];
+%     % allDark 헬퍼 함수 되는지 확인하고 대체
+%     while true
+%         vals = nb.reflectanceRead();
+%         readings = [vals.one, vals.two, vals.three, vals.four];
   
-        if any(readings < threshold)
-            kickMotors();  % Kick to help settle on line
-            break;
-        else
-            nb.setMotor(1, '?');  % ← rotate to search for line, fill after testing
-            nb.setMotor(2, '?');  % ← rotate to search for line, fill after testing
-        end
-    end
-end
+%         if any(readings < threshold)
+%             kickMotors();  % Kick to help settle on line
+%             break;
+%         else
+%             nb.setMotor(1, '?');  % ← rotate to search for line, fill after testing
+%             nb.setMotor(2, '?');  % ← rotate to search for line, fill after testing
+%         end
+%     end
+% end
 
 
 %  turnOffLine(): moves the reflectance array off of a line or bar
@@ -918,11 +934,11 @@ end
 function result = allDark(nb)
     nb.initReflectance();
     read = nb.reflectanceRead();
-    readings = [read.one, read.two, read.three, read.four];
+    readings = [read.one, read.two, read.three, read.four, read.five, read.six];
 
     % if all readings are black, then return 1
     darkCount = sum(readings > 300);
-    result = (darkCount == 4);
+    result = (darkCount == 6);
 end
 
 
