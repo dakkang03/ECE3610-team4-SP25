@@ -266,38 +266,57 @@ initAllSensors(nb);
 
 % wallFollowing(nb);
 % turnRightforWall(nb);
-% disp("Starting WALL FOLLOWING...");
-%     approachWall(nb, minVals, maxVals);
-%     nb.setMotor(1,-10.8);
-%     nb.setMotor(2,10.8);
-%     pause(1.5);
-% 
-%     while true
-%         leftDistance = nb.ultrasonicRead1();
-% 
-%         if leftDistance >= 300  % 너무 벽에서 멀어졌다면
-%             nb.setMotor(2, 7.5);  % 왼쪽 바퀴 느리게 → 왼쪽 회전
-%             nb.setMotor(1, 10.5);
-%             pause(0.15);
-%         elseif leftDistance < 200  % 너무 가까우면 오른쪽으로 밀기
-%             nb.setMotor(2, 10.5);
-%             nb.setMotor(1, 7.5);
-%             pause(0.15);
-%         else
-%             % 정면 유지
-%             nb.setMotor(1, 8.5);
-%             nb.setMotor(2, 8.5);
-%         end
-%     end
-% 
-%     kickMotors(nb);
-%     nb.setMotor(1, 9);
-%     nb.setMotor(2, 9);
-%     pause(2);
-%     setMotorsToZero(nb);
-%     if allDark(nb)
-%         setMotorsToZero(nb);
-%     end
+disp("Starting WALL FOLLOWING...");
+
+    % 1. 벽까지 접근
+    approachWall(nb, minVals, maxVals);
+
+    % 2. 오른쪽으로 90도 돌기 (중립 조향)   
+    nb.setMotor(1, -10.8);
+    nb.setMotor(2, 10.8);
+    pause(1.3);
+    setMotorsToZero(nb);
+    pause(0.2);
+
+    % 3. 전진 준비
+    kickMotors(nb);
+    nb.setMotor(1, 9);
+    nb.setMotor(2, 9);
+    pause(0.2);
+
+    % 4. 벽 따라가기 시작
+    while true
+        leftDistance = nb.ultrasonicRead1();   % 단위: mm
+        detectDark = allDark(nb);                % 반사센서 검정 판독
+
+        fprintf("Left distance: %.2f mm\n", leftDistance);
+
+        if detectDark == 1
+            setMotorsToZero(nb);
+            break;
+        elseif leftDistance > 300
+            disp("Too far from wall — adjusting LEFT");
+            % kickMotors(nb);
+            nb.setMotor(1, 11);  % 오른쪽 바퀴 빠르게
+            nb.setMotor(2, 8);   % 왼쪽 바퀴 느리게
+            pause(0.2);
+
+        elseif leftDistance < 220
+            disp("Too close to wall — adjusting RIGHT");
+            % kickMotors(nb);
+            nb.setMotor(1, 8);   % 오른쪽 바퀴 느리게
+            nb.setMotor(2, 11);  % 왼쪽 바퀴 빠르게
+            pause(0.2);
+
+        else
+            % 정면 유지
+            nb.setMotor(1, 8.5);
+            nb.setMotor(2, 8.5);
+        end
+
+        pause(0.05);  % 루프 안정화
+
+    end
 
 % mainLineFollowing(nb, minVals, maxVals);
 % colorDetection(nb);
@@ -306,7 +325,7 @@ initAllSensors(nb);
 % turnLeft90(nb);
 % turnLeft45(nb);
 % turnRight45(nb);
-lineFollowing(nb, minVals, maxVals);
+% lineFollowing(nb, minVals, maxVals);
 % turnTillLine(nb);
 % attemptCenter();
 % turnOffLine();
@@ -614,18 +633,18 @@ function lineFollowingForWall(nb, minVals, maxVals)
         % Compute weighted error: use your lab formula
         error = calibrated(1)*(-3) + calibrated(2)*(-2) + calibrated(3)*(-1) + calibrated(4)*(1)+calibrated(5)*(2)+calibrated(6)*(3);
     
-        fprintf(['Current reflectance read values are\n' ...
-        'one: %.2f, two: %.2f, three: %.2f, four: %.2f\n, five: %.2f\n, six: %.2f\n' ...
-        '*********************************************\n' ...
-        'Current error value is: %.2f\n'], ...
-        vals.one, vals.two, vals.three, vals.four, vals.five, vals.six, error);
+        % fprintf(['Current reflectance read values are\n' ...
+        % 'one: %.2f, two: %.2f, three: %.2f, four: %.2f\n, five: %.2f\n, six: %.2f\n' ...
+        % '*********************************************\n' ...
+        % 'Current error value is: %.2f\n'], ...
+        % vals.one, vals.two, vals.three, vals.four, vals.five, vals.six, error);
 
         % Exit condition: if robot lost the line a lot
-        if sum(raw < 300) == 6
-            disp("OUT OF TRACK!!!");
-            setMotorsToZero(nb);
-            break;
-        end
+        % if sum(raw < 300) == 6
+        %     disp("OUT OF TRACK!!!");
+        %     setMotorsToZero(nb);
+        %     break;
+        % end
     
         % ifelse 이용한 피드백
         % The first if statement is for the line approach
@@ -899,7 +918,7 @@ end
 %  approachWall(): drives in a straight line until the front 
 % ultrasonic sensor reads below a certain value.
 function approachWall(nb, minVals, maxVals)
-    targetDistance = 300;  % 조금 더 줄여보기
+    targetDistance = 320;  % 조금 더 줄여보기
     scaleFactor = 1;        % Might not need this
 
     kickMotors(nb);
