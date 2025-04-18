@@ -49,6 +49,12 @@ function lineFollowing(nb, minVals, maxVals)
         % Compute weighted error: use your lab formula
         error = calibrated(1)*(-3) + calibrated(2)*(-2) + calibrated(3)*(-1) + calibrated(4)*(1)+calibrated(5)*(2)+calibrated(6)*(3);
     
+        fprintf(['Current reflectance read values are\n' ...
+        'one: %.2f, two: %.2f, three: %.2f, four: %.2f\n, five: %.2f\n, six: %.2f\n' ...
+        '*********************************************\n' ...
+        'Current error value is: %.2f\n'], ...
+        vals.one, vals.two, vals.three, vals.four, vals.five, vals.six, error);
+
         % Exit condition: if robot lost the line a lot
         % if sum(raw < 300) >= 5
         %     setMotorsToZero(nb);
@@ -58,12 +64,10 @@ function lineFollowing(nb, minVals, maxVals)
         % ifelse 이용한 피드백
         if sum(raw(1:5) < 300) == 5 && raw(6) > 300
             nb.setMotor(1, 6);   
-            nb.setMotor(2, 12);  
-            pause(0.15);         
+            nb.setMotor(2, 12);         
         elseif sum(raw(2:6) < 300) == 5 && raw(1) > 300
             nb.setMotor(1, 12);  
-            nb.setMotor(2, 6);   
-            pause(0.15);
+            nb.setMotor(2, 6);
             
         % basic error-based feedback
         elseif abs(error) < 0.25
