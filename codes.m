@@ -85,3 +85,50 @@ function lineFollowing(nb, minVals, maxVals)
     
     setMotorsToZero(nb);
 end
+
+
+
+%% 
+
+% %% REFLECTANCE SENSOR CALIBRATION (BLACK + WHITE) (FOUR)
+% % 나중에 위랑 병합해도됨
+% 
+% nb.initReflectance();  % initAllsensors() 잘 작동하면 이 줄 없애도 됨
+% avgVals = zeros(10, 4);
+% 
+% % Step 1: Black tape calibration
+% disp("Place ALL reflectance sensors over BLACK tape.\n");
+% input("Press Enter to begin recording...\n");
+% 
+% for i = 1:10
+%     read = nb.reflectanceRead();
+%     avgVals(i, :) = [read.one, read.two, read.three, read.four];
+% end
+% maxVals = mean(avgVals);  % black = high reflectance
+% fprintf(['Black tape (MAX) calibration done.\n' ...
+%         'Max - one: %.2f, two: %.2f, three: %.2f, four: %.2f\n'], ...
+%         maxVals(1), maxVals(2), maxVals(3), maxVals(4));
+% 
+% % Step 2: White background calibration
+% disp("Now move the robot so all sensors are over WHITE background.");
+% input("Press Enter to begin recording...");
+% 
+% for i = 1:10
+%     read = nb.reflectanceRead();
+%     avgVals(i, :) = [read.one, read.two, read.three, read.four];
+% end
+% minVals = mean(avgVals);  % white = low reflectance
+% fprintf(['White tape (MIN) calibration done.\n' ...
+%         'Min - one: %.2f, two: %.2f, three: %.2f, four: %.2f\n'], ...
+%         minVals(1), minVals(2), minVals(3), minVals(4));
+% 
+% 
+% % Display results
+% fprintf(['\nCalibrated Reflectance Values:\n' ...
+%          'Min - one: %.2f, two: %.2f, three: %.2f, four: %.2f\n' ...
+%          'Max - one: %.2f, two: %.2f, three: %.2f, four: %.2f\n'], ...
+%          minVals(1), minVals(2), minVals(3), minVals(4), ...
+%          maxVals(1), maxVals(2), maxVals(3), maxVals(4));
+% 
+% 
+% % ************************************************ End of Initialization
