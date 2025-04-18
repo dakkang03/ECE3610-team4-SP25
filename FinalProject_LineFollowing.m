@@ -259,49 +259,41 @@ initAllSensors(nb);
 % TEST THE WALL FOLLOWING, FINISH IT
 % TEST THE WAND AND SEE IF IT's GOING TO THE RIGHT IF/ELSE STATEMENT
 % *******************************************************************
-% 
-approachWall(nb);
-turnRightforWall(nb);
-
-count = 0;
-
-
-
-while true
-    leftDistance = nb.ultrasonicRead1();
-    fprintf("LEFT: %.2f\n", leftDistance);
-
-    if leftDistance >= 400  % 너무 벽에서 멀어졌다면
-        disp("↪️ Too far from wall, turning left slightly");
-        nb.setMotor(2, 7.5);  % 왼쪽 바퀴 느리게 → 왼쪽 회전
-        nb.setMotor(1, 11);
-        pause(0.2);
-    elseif leftDistance < 200  % 너무 가까우면 오른쪽으로 밀기
-        disp("↩️ Too close to wall, turning right slightly");
-        nb.setMotor(2, 11);
-        nb.setMotor(1, 7.5);
-        pause(0.2);
-    else
-        % 정면 유지
-        nb.setMotor(1, 9);
-        nb.setMotor(2, 9);
-    end
-
-    count = count + 1;
-    if count >= 100000
-        break;
-    end
-end
-
-kickMotors(nb);
-nb.setMotor(1, 9);
-nb.setMotor(2, 9);
-pause(2);
-setMotorsToZero(nb);
-
-
 
 % wallFollowing(nb);
+% turnRightforWall(nb);
+% disp("Starting WALL FOLLOWING...");
+%     approachWall(nb, minVals, maxVals);
+%     nb.setMotor(1,-10.8);
+%     nb.setMotor(2,10.8);
+%     pause(1.5);
+% 
+%     while true
+%         leftDistance = nb.ultrasonicRead1();
+% 
+%         if leftDistance >= 300  % 너무 벽에서 멀어졌다면
+%             nb.setMotor(2, 7.5);  % 왼쪽 바퀴 느리게 → 왼쪽 회전
+%             nb.setMotor(1, 10.5);
+%             pause(0.15);
+%         elseif leftDistance < 200  % 너무 가까우면 오른쪽으로 밀기
+%             nb.setMotor(2, 10.5);
+%             nb.setMotor(1, 7.5);
+%             pause(0.15);
+%         else
+%             % 정면 유지
+%             nb.setMotor(1, 8.5);
+%             nb.setMotor(2, 8.5);
+%         end
+%     end
+% 
+%     kickMotors(nb);
+%     nb.setMotor(1, 9);
+%     nb.setMotor(2, 9);
+%     pause(2);
+%     setMotorsToZero(nb);
+%     if allDark(nb)
+%         setMotorsToZero(nb);
+%     end
 
 % mainLineFollowing(nb, minVals, maxVals);
 % colorDetection(nb);
@@ -310,7 +302,7 @@ setMotorsToZero(nb);
 % turnLeft90(nb);
 % turnLeft45(nb);
 % turnRight45(nb);
-% lineFollowing(nb, minVals, maxVals);
+lineFollowing(nb, minVals, maxVals);
 % turnTillLine(nb);
 % attemptCenter();
 % turnOffLine();
@@ -424,7 +416,7 @@ end
         % until you read a new value greater than or equal to the current 
         % exceeded value), then proceed
 
-function wallFollowing(nb)
+  function wallFollowing(nb)
     disp("Starting WALL FOLLOWING...");
 
     approachWall(nb);
@@ -457,8 +449,6 @@ function wallFollowing(nb)
     end
 
 end
-
-
 
 % 3. Color Detection Function
 %============================================CHANGED==============================================%
@@ -542,6 +532,8 @@ function lineFollowing(nb, minVals, maxVals)
     threshold = 300;            % Reflectance 'dark' threshold (optional)
     
     while true
+        front = nb.ultrasonicRead2();
+
         vals = nb.reflectanceRead();
         raw = [vals.one, vals.two, vals.three, vals.four, vals.five, vals.six];
         calibrated = zeros(1, 6);
@@ -569,11 +561,11 @@ function lineFollowing(nb, minVals, maxVals)
     
         % ifelse 이용한 피드백
         if sum(raw(1:5) < 300) == 5 && raw(6) > 300
-            nb.setMotor(1, 6);   
-            nb.setMotor(2, 12);         
+            nb.setMotor(1, 0);   
+            nb.setMotor(2, 10);         
         elseif sum(raw(2:6) < 300) == 5 && raw(1) > 300
-            nb.setMotor(1, 12);  
-            nb.setMotor(2, 6);
+            nb.setMotor(1, 10);  
+            nb.setMotor(2, 0);
             
         % basic error-based feedback
         elseif abs(error) < 0.25
@@ -585,7 +577,7 @@ function lineFollowing(nb, minVals, maxVals)
         elseif error >= 0.5 && error < 1
             nb.setMotor(1, 9);
             nb.setMotor(2, 11);
-        elseif error >= 1 && error < 2
+        elseif error >= 1 && error < 7
             nb.setMotor(1, 8);
             nb.setMotor(2, 12);
         elseif error <= -0.25 && error > -0.5
@@ -594,7 +586,7 @@ function lineFollowing(nb, minVals, maxVals)
         elseif error <= -0.5 && error > -1
             nb.setMotor(1, 11);
             nb.setMotor(2, 9);
-        elseif error <= -1 && error > -2
+        elseif error <= -1 && error > -7
             nb.setMotor(1, 12);
             nb.setMotor(2, 8);
         else
@@ -689,38 +681,26 @@ end
 
 function turnLeft90(nb)
     disp("Turning LEFT 90°");
-
-    % 기준값 저장
-    start = nb.encoderRead(1).counts;
-
-    targetDelta = 1300;  % 
+    targetDelta = 1300;
     nb.setMotor(1, 12);
-    nb.setMotor(2, 0);  % 느린 속도 추천
+    nb.setMotor(2, 0);
     val = 0;
     while true
         val = val + abs(nb.encoderRead(1).counts);
         delta = val;
         disp(val);
-        % delta = abs(val - start);
-        fprintf("Encoder: %d,  Delta: %d\n", val, delta);  % 👈 확인용
         if delta >= targetDelta
             break;
         end
     end
-
-
     setMotorsToZero(nb);
-    pause(0.3);  % 안정화
+    pause(0.3);
 end
 
 
 function turnRight90(nb)
     disp("Turning RIGHT 90°");
-
-    % 기준값 저장
-    start = nb.encoderRead(2).counts;
-
-    targetDelta = 1300;  % 
+    targetDelta = 1300;
     nb.setMotor(1, 0);
     nb.setMotor(2, 12);  % 느린 속도 추천
     val = 0;
@@ -728,8 +708,6 @@ function turnRight90(nb)
         val = val + nb.encoderRead(2).counts;
         delta = val;
         disp(val);
-        % delta = abs(val - start);
-        fprintf("Encoder: %d,  Delta: %d\n", val, delta);  % 👈 확인용
         if delta >= targetDelta
             break;
         end
@@ -740,44 +718,28 @@ function turnRight90(nb)
 end
 
 function turnRightforWall(nb)
-    disp("Turning RIGHT 90°");
+    disp("Turning RIGHT for Wall Following");
 
-    % 기준값 저장
-
-    targetDelta = 1000;  % 
+    targetDelta = 1100;
     nb.setMotor(1, 0);
-    nb.setMotor(2, 12);  % 느린 속도 추천
+    nb.setMotor(2, 12);
     val = 0;
     while true
         val = val + nb.encoderRead(2).counts;
         delta = val;
         disp(val);
-        % delta = abs(val - start);
-        fprintf("Encoder: %d,  Delta: %d\n", val, delta);  % 👈 확인용
         if delta >= targetDelta
             break;
         end
     end
 
     setMotorsToZero(nb);
-    pause(0.3);  % 안정화
+    pause(0.3);
 end
-
-function turnRightForWall(nb)
-    nb.setMotor(1, -10);
-    nb.setMotor(2, 10);
-    pause(1);
-    setMotorsToZero(nb);
-
-end
-
 
 %=========================================================================%
 function turnLeft45(nb)
     disp("Turning LEFT 45°");
-
-    % 기준값 저장
-    start = nb.encoderRead(1).counts;
 
     targetDelta = 623;  % 실험 기반으로 튜닝 (약 45도)
     nb.setMotor(1, 12);
@@ -787,13 +749,10 @@ function turnLeft45(nb)
         val = val + abs(nb.encoderRead(1).counts);
         delta = val;
         disp(val);
-        % delta = abs(val - start);
-        fprintf("Encoder: %d,  Delta: %d\n", val, delta);  % 👈 확인용
         if delta >= targetDelta
             break;
         end
     end
-
 
     setMotorsToZero(nb);
     pause(0.3);  % 안정화
@@ -801,10 +760,7 @@ end
 
 
 function turnRight45(nb)
-    disp("Turning LEFT 45°");
-
-    % 기준값 저장
-    start = nb.encoderRead(2).counts;
+    disp("Turning RIGHT 45°");
 
     targetDelta = 630;  % 실험 기반으로 튜닝 (약 45도)
     nb.setMotor(1, 0);
@@ -814,8 +770,6 @@ function turnRight45(nb)
         val = val + nb.encoderRead(2).counts;
         delta = val;
         disp(val);
-        % delta = abs(val - start);
-        fprintf("Encoder: %d,  Delta: %d\n", val, delta);  % 👈 확인용
         if delta >= targetDelta
             break;
         end
@@ -933,8 +887,8 @@ end
 
 %  approachWall(): drives in a straight line until the front 
 % ultrasonic sensor reads below a certain value.
-function approachWall(nb)
-    targetDistance = 550;  % 조금 더 줄여보기
+function approachWall(nb, minVals, maxVals)
+    targetDistance = 300;  % 조금 더 줄여보기
     scaleFactor = 1;        % Might not need this
 
     kickMotors(nb);
@@ -949,8 +903,7 @@ function approachWall(nb)
             setMotorsToZero(nb);
             break;  % When wall reached
         else
-            nb.setMotor(1, 9);  % ← 접근 속도
-            nb.setMotor(2, 9);  
+            lineFollowing(nb,minVals, maxVals);
         end
   
         pause(0.05); % Might not need this
