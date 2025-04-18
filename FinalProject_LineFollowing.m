@@ -79,13 +79,8 @@ nb = nanobot('COM3', 115200, 'serial');
 
 initAllSensors(nb);
 
-
 % Define global variables if needed (not recommended)
-
-
-
 %% REFLECTANCE SENSOR CALIBRATION (BLACK + WHITE) (SIX)
-% 나중에 위랑 병합해도됨
 
 nb.initReflectance();  % initAllsensors() 잘 작동하면 이 줄 없애도 됨
 avgVals = zeros(10, 6);
@@ -115,20 +110,7 @@ minVals = mean(avgVals);  % white = low reflectance
 fprintf(['Black tape (MAX) calibration done.\n' ...
         'Min - one: %.2f, two: %.2f, three: %.2f, four: %.2f, five: %.2f, six: %.2f\n'], ...
         minVals(1), minVals(2), minVals(3), minVals(4), minVals(5), minVals(6));
-
-
-% Display results
-% fprintf(['\nCalibrated Reflectance Values:\n' ...
-%          'Min - one: %.2f, two: %.2f, three: %.2f, four: %.2f\n' ...
-%          'Max - one: %.2f, two: %.2f, three: %.2f, four: %.2f\n'], ...
-%          minVals(1), minVals(2), minVals(3), minVals(4), ...
-%          maxVals(1), maxVals(2), maxVals(3), maxVals(4));
-
-         
 % ************************************************ End of Initialization
-
-
-
 %% WAND
 % initialize variable to track whether we’ve given valid input.
 % define list of possible output values, in the order that the network was
@@ -235,89 +217,87 @@ elseif gesture == 1
 end
 
 % ****************************************************** End of Main Code
-
-
-
-
-%% CONNECT AND INITIALIZE YOUR NANOBOT
+%% QUICK CONNECT AND INITIALIZE YOUR NANOBOT
 %  Remember to replace the first input argument with text corresponding to
 %  the correct serial port you found through the Arduino IDE. Note that the
 %  clc and clear all will clear your command window and all saved
 %  variables!
-
 clc
 clear all
 nb = nanobot('COM3', 115200, 'serial');
-
-
-% The following will be initialized
-% 1. Two ultrasonic sensors
-% 2. RGB color detection sesnor
-% 3. Calibration with white/black background (4 reflectance values will
-% be read)
-
-% If this function does not work for initializing, please move the raw 
-% content of the function here
-
 initAllSensors(nb);
-
-
-% Define global variables if needed (not recommended)
-
-
 %% CODE TEST SECTION
 % Currently used for testing functions & helper functions
 % Before running this main section, please initialize everything on the very
 % top section
 
-
-while true
-    vals = nb.reflectanceRead();
-    raw = [vals.one, vals.two, vals.three, vals.four, vals.five, vals.six];
-    calibrated = zeros(1, 6);
-
-    % Normalize reflectance values
-    for i = 1:6
-        calibrated(i) = (raw(i) - minVals(i)) / (maxVals(i) - minVals(i));
-        calibrated(i) = max(0, min(1, calibrated(i)));  % Clamp between 0 and 1
-    end
-
-    % Compute weighted error: use your lab formula
-    error = calibrated(1)*(-3) + calibrated(2)*(-2) + calibrated(3)*(-1) + calibrated(4)*(1)+calibrated(5)*(2)+calibrated(6)*(3);
-
-fprintf(['Current reflectance read values are\n' ...
-        'one: %.2f, two: %.2f, three: %.2f, four: %.2f\n, five: %.2f\n, six: %.2f\n' ...
-        '*********************************************\n' ...
-        'Current error value is: %.2f\n'], ...
-        vals.one, vals.two, vals.three, vals.four, vals.five, vals.six, error);
-
-end
+%===============================================TEST PID SENSOR
+% while true
+%     vals = nb.reflectanceRead();
+%     raw = [vals.one, vals.two, vals.three, vals.four, vals.five, vals.six];
+%     calibrated = zeros(1, 6);
+% 
+%     % Normalize reflectance values
+%     for i = 1:6
+%         calibrated(i) = (raw(i) - minVals(i)) / (maxVals(i) - minVals(i));
+%         calibrated(i) = max(0, min(1, calibrated(i)));  % Clamp between 0 and 1
+%     end
+% 
+%     % Compute weighted error: use your lab formula
+%     error = calibrated(1)*(-3) + calibrated(2)*(-2) + calibrated(3)*(-1) + calibrated(4)*(1)+calibrated(5)*(2)+calibrated(6)*(3);
+% 
+% fprintf(['Current reflectance read values are\n' ...
+%         'one: %.2f, two: %.2f, three: %.2f, four: %.2f\n, five: %.2f\n, six: %.2f\n' ...
+%         '*********************************************\n' ...
+%         'Current error value is: %.2f\n'], ...
+%         vals.one, vals.two, vals.three, vals.four, vals.five, vals.six, error);
+% 
+% end
 
 % TODO: *************************************************************
 % FOR MONDAY, TEST THE lineFollowing FUNCTION AND TURN RIGHT/LEFT
 % TEST THE WALL FOLLOWING, FINISH IT
 % TEST THE WAND AND SEE IF IT's GOING TO THE RIGHT IF/ELSE STATEMENT
 % *******************************************************************
+% 
+approachWall(nb);
+turnRightforWall(nb);
 
-% approachWall(nb);
-% turnRightForWall(nb);
-% count = 0;
-
-% while true
-%     leftDistance = nb.ultrasonicRead1();
-%     fprintf('Current left distance is: %.2f\n', leftDistance');
-%     count = count + 1;
-%     if count == 1000
-%         break;
-%     end
-% end
+count = 0;
 
 
-% kickMotors(nb);
-% nb.setMotor(1, 9);
-% nb.setMotor(2, 9);
-% pause(2);
-% setMotorsToZero(nb);
+
+while true
+    leftDistance = nb.ultrasonicRead1();
+    fprintf("LEFT: %.2f\n", leftDistance);
+
+    if leftDistance >= 400  % 너무 벽에서 멀어졌다면
+        disp("↪️ Too far from wall, turning left slightly");
+        nb.setMotor(2, 7.5);  % 왼쪽 바퀴 느리게 → 왼쪽 회전
+        nb.setMotor(1, 11);
+        pause(0.2);
+    elseif leftDistance < 200  % 너무 가까우면 오른쪽으로 밀기
+        disp("↩️ Too close to wall, turning right slightly");
+        nb.setMotor(2, 11);
+        nb.setMotor(1, 7.5);
+        pause(0.2);
+    else
+        % 정면 유지
+        nb.setMotor(1, 9);
+        nb.setMotor(2, 9);
+    end
+
+    count = count + 1;
+    if count >= 100000
+        break;
+    end
+end
+
+kickMotors(nb);
+nb.setMotor(1, 9);
+nb.setMotor(2, 9);
+pause(2);
+setMotorsToZero(nb);
 
 
 
@@ -380,8 +360,6 @@ end
 
 % Clear motors
 setMotorsToZero(nb);
-
-
 %% X. DISCONNECT
 %  Clears the workspace and command window, then
 %  disconnects from the nanobot, freeing up the serial port.
@@ -390,8 +368,6 @@ clc
 delete(nb);
 clear('nb');
 clear all
-
-
 %% Main Functions
 
 % 1. Main Line Following Function
@@ -562,53 +538,75 @@ end
 % 조금 오른쪽으로 기울어져서 간다. 
 function lineFollowing(nb, minVals, maxVals)
     disp("Starting LINE FOLLOWING...");
-    nb.initReflectance();
+
     threshold = 300;            % Reflectance 'dark' threshold (optional)
     
     while true
         vals = nb.reflectanceRead();
-        raw = [vals.one, vals.two, vals.three, vals.four];
-        calibrated = zeros(1, 4);
-    
+        raw = [vals.one, vals.two, vals.three, vals.four, vals.five, vals.six];
+        calibrated = zeros(1, 6);
+
         % Normalize reflectance values
-        for i = 1:4
-        calibrated(i) = (raw(i) - minVals(i)) / (maxVals(i) - minVals(i));
-        calibrated(i) = max(0, min(1, calibrated(i)));  % Clamp between 0 and 1
+        for i = 1:6
+            calibrated(i) = (raw(i) - minVals(i)) / (maxVals(i) - minVals(i));
+            calibrated(i) = max(0, min(1, calibrated(i)));  % Clamp between 0 and 1
         end
     
         % Compute weighted error: use your lab formula
-        error = calibrated(1)*(-3) + calibrated(2)*(-1) + ...
-                calibrated(3)*(1) + calibrated(4)*(3);
+        error = calibrated(1)*(-3) + calibrated(2)*(-2) + calibrated(3)*(-1) + calibrated(4)*(1)+calibrated(5)*(2)+calibrated(6)*(3);
     
-        % Exit condition: if robot lost the line completely (all sensors read high)
-        % 만약 벗어나면 어떻게해볼지 고민.
-        if all(raw > 800)  % allDark 사용 고려
+        fprintf(['Current reflectance read values are\n' ...
+        'one: %.2f, two: %.2f, three: %.2f, four: %.2f\n, five: %.2f\n, six: %.2f\n' ...
+        '*********************************************\n' ...
+        'Current error value is: %.2f\n'], ...
+        vals.one, vals.two, vals.three, vals.four, vals.five, vals.six, error);
+
+        % Exit condition: if robot lost the line a lot
+        % if sum(raw < 300) >= 5
+        %     setMotorsToZero(nb);
+        %     break;
+        % end
+    
+        % ifelse 이용한 피드백
+        if sum(raw(1:5) < 300) == 5 && raw(6) > 300
+            nb.setMotor(1, 6);   
+            nb.setMotor(2, 12);         
+        elseif sum(raw(2:6) < 300) == 5 && raw(1) > 300
+            nb.setMotor(1, 12);  
+            nb.setMotor(2, 6);
+            
+        % basic error-based feedback
+        elseif abs(error) < 0.25
+            nb.setMotor(1, 9);
+            nb.setMotor(2, 9);
+        elseif error >= 0.25 && error < 0.5
+            nb.setMotor(1, 9);
+            nb.setMotor(2, 10);
+        elseif error >= 0.5 && error < 1
+            nb.setMotor(1, 9);
+            nb.setMotor(2, 11);
+        elseif error >= 1 && error < 2
+            nb.setMotor(1, 8);
+            nb.setMotor(2, 12);
+        elseif error <= -0.25 && error > -0.5
+            nb.setMotor(1, 10);
+            nb.setMotor(2, 9);
+        elseif error <= -0.5 && error > -1
+            nb.setMotor(1, 11);
+            nb.setMotor(2, 9);
+        elseif error <= -1 && error > -2
+            nb.setMotor(1, 12);
+            nb.setMotor(2, 8);
+        else
+            disp("ERROR's TOO HIGH!!!");
             setMotorsToZero(nb);
             break;
         end
-    
-        % ifelse 이용한 피드백
-        % 테스트해보면서 조건문 고치기
-        if abs(error) < 0.5
-        % Near center: go straight
-        nb.setMotor(1, 9);
-        nb.setMotor(2, 9);
-        elseif error < 0
-        % Robot is veering left → turn right slightly
-        nb.setMotor(1, 8);  % Left motor faster
-        nb.setMotor(2, 10);  % Right motor slower
-        else
-        % Robot is veering right → turn left slightly
-        nb.setMotor(1, 10);
-        nb.setMotor(2, 8);
-        end
-    
-        pause(0.01);  % Small loop delay
+
     end
     
     setMotorsToZero(nb);
 end
-
 
 % ********* TODO **********
 % turn 90 right, turn 90 left helper function 짜보기
@@ -741,6 +739,29 @@ function turnRight90(nb)
     pause(0.3);  % 안정화
 end
 
+function turnRightforWall(nb)
+    disp("Turning RIGHT 90°");
+
+    % 기준값 저장
+
+    targetDelta = 1000;  % 
+    nb.setMotor(1, 0);
+    nb.setMotor(2, 12);  % 느린 속도 추천
+    val = 0;
+    while true
+        val = val + nb.encoderRead(2).counts;
+        delta = val;
+        disp(val);
+        % delta = abs(val - start);
+        fprintf("Encoder: %d,  Delta: %d\n", val, delta);  % 👈 확인용
+        if delta >= targetDelta
+            break;
+        end
+    end
+
+    setMotorsToZero(nb);
+    pause(0.3);  % 안정화
+end
 
 function turnRightForWall(nb)
     nb.setMotor(1, -10);
@@ -913,7 +934,7 @@ end
 %  approachWall(): drives in a straight line until the front 
 % ultrasonic sensor reads below a certain value.
 function approachWall(nb)
-    targetDistance = 500;  % 조금 더 줄여보기
+    targetDistance = 550;  % 조금 더 줄여보기
     scaleFactor = 1;        % Might not need this
 
     kickMotors(nb);
