@@ -50,27 +50,43 @@ function lineFollowing(nb, minVals, maxVals)
         error = calibrated(1)*(-3) + calibrated(2)*(-2) + calibrated(3)*(-1) + calibrated(4)*(1)+calibrated(5)*(2)+calibrated(6)*(3);
     
         % Exit condition: if robot lost the line a lot
-        if sum(raw < 300) >= 5
-            setMotorsToZero(nb);
-            break;
-        end
+        % if sum(raw < 300) >= 5
+        %     setMotorsToZero(nb);
+        %     break;
+        % end
     
         % ifelse 이용한 피드백
-        if abs(error) < 0.25
+        if sum(raw(1:5) < 300) == 5 && raw(6) > 300
+            nb.setMotor(1, 6);   
+            nb.setMotor(2, 12);  
+            pause(0.15);         
+        elseif sum(raw(2:6) < 300) == 5 && raw(1) > 300
+            nb.setMotor(1, 12);  
+            nb.setMotor(2, 6);   
+            pause(0.15);
+            
+        % basic error-based feedback
+        elseif abs(error) < 0.25
             nb.setMotor(1, 9);
             nb.setMotor(2, 9);
-        else if error >= 0.25 && error < 0.5
+        elseif error >= 0.25 && error < 0.5
             nb.setMotor(1, 9);
             nb.setMotor(2, 10);
-        else if error >= 0.5 && error < 1
+        elseif error >= 0.5 && error < 1
             nb.setMotor(1, 9);
             nb.setMotor(2, 11);
-        else if error <= -0.25 && error > -0.5
+        elseif error >= 1 && error < 2
+            nb.setMotor(1, 8);
+            nb.setMotor(2, 12);
+        elseif error <= -0.25 && error > -0.5
             nb.setMotor(1, 10);
             nb.setMotor(2, 9);
-        else if error <= -0.5 && error > -1
+        elseif error <= -0.5 && error > -1
             nb.setMotor(1, 11);
             nb.setMotor(2, 9);
+        elseif error <= -1 && error > -2
+            nb.setMotor(1, 12);
+            nb.setMotor(2, 8);
         else
             disp("ERROR's TOO HIGH!!!");
             setMotorsToZero(nb);
