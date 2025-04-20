@@ -520,6 +520,7 @@ function mainLineFollowing(nb, minVals, maxVals)
             lineFollowing(nb, minVals, maxVals);
         else
             % Make a 180 degree turn
+            disp("REACHED END OF THE LINE, NOW TURNING BACK...");
             turnTillLine(nb);
             break;
         end
@@ -532,6 +533,7 @@ function mainLineFollowing(nb, minVals, maxVals)
             % Fix the 'lineFollowing' function for the robot to go through this section
             lineFollowing(nb, minVals, maxVals);
         else
+            disp("NOW THE ROBOT SHOULD BE BACK AT THE BEGINNING POINT!!!!!!!!!!!");
             setMotorsToZero(nb);
             break;
         end
@@ -581,7 +583,7 @@ function wallFollowing(nb, minVals, maxVals)
     
     % 3. 전진 준비
     kickMotors(nb);
-    % nb.setMotor(1, 9);
+    % nb.setMotor(1, 10.8);
     % nb.setMotor(2, 9);
     % pause(0.1);
     
@@ -601,7 +603,7 @@ function wallFollowing(nb, minVals, maxVals)
         elseif leftDistance > 700
             nb.setMotor(1, 12);
             nb.setMotor(2, -11);
-            if frontDistance < 900
+            if frontDistance < 1200
                 turnRight45(nb);
             end
     
@@ -729,47 +731,47 @@ function lineFollowing(nb, minVals, maxVals)
         % 'Current error value is: %.2f\n'], ...
         % vals.one, vals.two, vals.three, vals.four, vals.five, vals.six, error);
 
-        % Exit condition: if robot lost the line a lot
-        if sum(raw < 300) == 6
-            disp("OUT OF TRACK!!!");
-            nb.setMotor(1, -12);
-            nb.setMotor(2, -12);
-            pause(0.3);
-            break;
-        end
-        
         if detectDark == 1
             setMotorsToZero(nb);
             break;
         end
 
+        % Exit condition: if robot lost the line a lot
+        elseif sum(raw < 300) == 6
+            disp("OUT OF TRACK!!!");
+            nb.setMotor(1, -12);
+            nb.setMotor(2, -12);
+            pause(0.4);
+            break;
+        end
+
         % ifelse 이용한 피드백
-        if sum(raw(1:5) < 300) == 5 && raw(6) > 300
+        elseif sum(raw(1:5) < 300) == 5 && raw(6) > 300
             nb.setMotor(1, 0);   
             nb.setMotor(2, 10.5);         
         elseif sum(raw(2:6) < 300) == 5 && raw(1) > 300
-            nb.setMotor(1, 10.5);  
+            nb.setMotor(1, 11);  
             nb.setMotor(2, 0);
             
         % basic error-based feedback
         elseif abs(error) < 0.25
-            nb.setMotor(1, 10);
+            nb.setMotor(1, 10.5);
             nb.setMotor(2, 9);
         elseif error >= 0.25 && error < 0.5
-            nb.setMotor(1, 9);
+            nb.setMotor(1, 9.5);
             nb.setMotor(2, 10);
         elseif error >= 0.5 && error < 1
             nb.setMotor(1, 9);
             nb.setMotor(2, 11);
         elseif error >= 1 && error < 7
-            nb.setMotor(1, 8);
+            nb.setMotor(1, 8.5);
             nb.setMotor(2, 12);
         elseif error <= -0.25 && error > -0.5
-            nb.setMotor(1, 10);
-            nb.setMotor(2, 9);
-        elseif error <= -0.5 && error > -1
             nb.setMotor(1, 11);
             nb.setMotor(2, 9);
+        elseif error <= -0.5 && error > -1
+            nb.setMotor(1, 11.5);
+            nb.setMotor(2, 8.5);
         elseif error <= -1 && error > -7
             nb.setMotor(1, 12);
             nb.setMotor(2, 8);
@@ -829,28 +831,28 @@ function lineFollowingForWall(nb, minVals, maxVals)
             nb.setMotor(1, 0);   
             nb.setMotor(2, 10.5);         
         elseif sum(raw(2:6) < 300) == 5 && raw(1) > 300
-            nb.setMotor(1, 10.5);  
+            nb.setMotor(1, 11);  
             nb.setMotor(2, 0);
             
         % basic error-based feedback
         elseif abs(error) < 0.25
-            nb.setMotor(1, 10);
+            nb.setMotor(1, 10.5);
             nb.setMotor(2, 9);
         elseif error >= 0.25 && error < 0.5
-            nb.setMotor(1, 9);
+            nb.setMotor(1, 9.5);
             nb.setMotor(2, 10);
         elseif error >= 0.5 && error < 1
             nb.setMotor(1, 9);
             nb.setMotor(2, 11);
         elseif error >= 1 && error < 7
-            nb.setMotor(1, 8);
+            nb.setMotor(1, 8.5);
             nb.setMotor(2, 12);
         elseif error <= -0.25 && error > -0.5
-            nb.setMotor(1, 10);
-            nb.setMotor(2, 9);
-        elseif error <= -0.5 && error > -1
             nb.setMotor(1, 11);
             nb.setMotor(2, 9);
+        elseif error <= -0.5 && error > -1
+            nb.setMotor(1, 11.5);
+            nb.setMotor(2, 8.5);
         elseif error <= -1 && error > -7
             nb.setMotor(1, 12);
             nb.setMotor(2, 8);
@@ -1061,8 +1063,7 @@ end
 function kickMotors(nb)
     nb.setMotor(1, 20);    % ← 테스트 해보고 높은값 넣기
     nb.setMotor(2, 20);  
-    pause(0.01);            % 0.03초동안 순간적으로 빠르게 모터 가동
-    setMotorsToZero(nb);      % 이후 정지
+    pause(0.001);            % 0.03초동안 순간적으로 빠르게 모터 가동
 end
 
 
