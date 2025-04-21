@@ -41,11 +41,11 @@
 % D0
 % D1
 % D2
-% D3  - Front Ultrasonic TRIGPPIN
-% D4  - Front Ultrasonic ECHOPIN
-% D5  - Left Ultrasonic TRIGPIN
+% D3  - Left Ultrasonic TRIGPPIN
+% D4  - Left Ultrasonic ECHOPIN
+% D5  - Front Ultrasonic TRIGPIN
 % D6  - Do not use it
-% D7  - Left Ultrasonic ECHOPIN
+% D7  - Front Ultrasonic ECHOPIN
 % D8  - Reflectance sensor 2
 % D9  - RESERVED BY MOTOR CARRIER
 % D10 - Reflectance sensor 3
@@ -65,6 +65,7 @@
 
 clc
 clear all
+
 nb = nanobot('COM3', 115200, 'serial');
 
 
@@ -157,101 +158,98 @@ gesture = 0;
 
 if gesture == 0
 
-    disp("Path 0: LINE → WALL → COLOR");
+    % disp("Path 0: LINE → WALL → COLOR");
+    % 
+    % % Line Following
+    % % Turn left for the line following track
+    % nb.setMotor(1, 13);
+    % pause(0.7);
+    % while true
+    %     vals = nb.reflectanceRead();
+    %     nb.setMotor(1, 13);
+    %     if (vals.five > 300 || vals.four > 300)
+    %         setMotorsToZero(nb);
+    %         break;
+    %     end
+    % end
+    % 
+    % 
+    % % Main line tracking function 
+    % mainLineFollowing(nb, minVals, maxVals);
+    % % Finishes at the starting position, the horizontal line now   
+    % 
+    % disp("END OF MAIN LINE FOLLOWING");
+    % 
+    % 
+    % disp("여기까지 왔다111111111111111111111111111111111111111111111111111111");
+    % 
+    % 
+    % setMotorsToZero(nb);
+    % pause(0.5);
+    % 
+    % % Should move forward till the next horizontal line
+    % turnOffLine(nb);
+    % lineFollowing(nb,minVals, maxVals);
+    % % Now it should be positioned at the horiz. line right before the
+    % % wall following
+    % 
+    % 
+    % disp("여기까지 왔다222222222222222222222222222222222222222222222222222222");
+    % 
+    % 
+    % % Main wall following function
+    % wallFollowing(nb, minVals, maxVals);
+    % 
+    % 
+    % disp("여기까지 왔다333333333333333333333333333333333333333333333333333333");
+    % 
+    % 
+    % % Turn Right
+    % nb.setMotor(2, 12);
+    % pause(0.7);
+    % while true
+    %     vals = nb.reflectanceRead();
+    %     nb.setMotor(2, 12);
+    %     if (vals.three > 300 || vals.four > 300 || vals.five > 300)
+    %         setMotorsToZero(nb);
+    %         break;
+    %     end
+    % end
+    % % Should be on the track of the line
+    % 
+    % 
+    % lineFollowing(nb, minVals, maxVals);
+    % 
+    % 
+    % disp("wall following 시작지점, 다시 직진해야해 444444444444444444444444444");
+    % 
 
-    % Line Following
-    % Turn left for the line following track
-    nb.setMotor(1, 13);
-    pause(0.5);
-    while true
-        vals = nb.reflectanceRead();
-        nb.setMotor(1, 13);
-        if (vals.five > 300 || vals.four > 300)
-            setMotorsToZero(nb);
-            break;
-        end
-    end
-
-    % Main line tracking function 
-    mainLineFollowing(nb, minVals, maxVals);
-    % Finishes at the starting position, the horizontal line now   
-
-    disp("END OF MAIN LINE FOLLOWING");
-    setMotorsToZero(nb);
-    pause(0.5);
-
-    % Should move forward till the next horizontal line
+    kickMotors(nb);
     turnOffLine(nb);
-    while true
-        lineFollowing(nb,minVals, maxVals);
-        detectDark = allDark(nb);
-        if (detectDark == 1)
-            setMotorsToZero(nb);
-            disp("벽 직전 가로줄")
-            break;
-        end
-    end
-    % Now it should be positioned at the horiz. line right before the
-    % wall following
+    lineFollowing(nb,minVals, maxVals);
 
-    % Main wall following function
-    wallFollowing(nb, minVals, maxVals);
 
-    nb.setMotor(2, 13);
-    pause(0.5);
-    while true
-        vals = nb.reflectanceRead();
-        nb.setMotor(2, 13);
-        if (vals.three > 300 || vals.two > 300)
-            setMotorsToZero(nb);
-            break;
-        end
-    end
-    % Should be on the track of the line
+    disp("여기까지 왔다555555555555555  이제 우회전이야  555555555555555555555");
 
-    % Move back to the beginning position
-    while true
-        lineFollowing(nb,minVals, maxVals);
-        detectDark = allDark(nb);
-        if (detectDark == 1)
-            setMotorsToZero(nb);
-            break;
-        end
-    end
-
-    turnOffLine(nb);
-
-    while true
-        lineFollowing(nb,minVals, maxVals);
-        detectDark = allDark(nb);
-        if (detectDark == 1)
-            setMotorsToZero(nb);
-            break;
-        end
-    end
-    % Should be at the beginning point
     
     % Turn right for the last section
-    nb.setMotor(2, 13);
-    pause(0.5);
+    nb.setMotor(2, 12);
+    pause(0.7);
     while true
         vals = nb.reflectanceRead();
-        nb.setMotor(2, 13);
-        if (vals.three > 300 || vals.two > 300)
+        nb.setMotor(2, 12);
+        if (vals.three > 300 || vals.four > 300 || vals.five > 300)
             setMotorsToZero(nb);
             break;
         end
     end
 
     % Move forward till the color5 section
-    while true
-        lineFollowing(nb,minVals, maxVals);
-        detectDark = allDark(nb);
-        if (detectDark == 1)
-            setMotorsToZero(nb);
-            break;
-        end
-    end
+    lineFollowing(nb, minVals, maxVals);
+
+
+    disp("여기까지 왔다 666666666666666666666666 마지막 색깔지점 도착 666666666")
+
 
     turnOffLine(nb);
     setMotorsToZero(nb);
@@ -318,6 +316,9 @@ initAllSensors(nb);
 % setMotorsToZero(nb);
 % pause(0.3);
 % odometry(nb);
+
+
+
 
 
 % nb.setMotor(1, 13);
@@ -435,7 +436,7 @@ initAllSensors(nb);
 % % 
 % % end
 % odometry(nb);
-mainLineFollowing(nb, minVals, maxVals);
+% mainLineFollowing(nb, minVals, maxVals);
 % colorDetection(nb);
 % % Test helper functions
 % turnRight90(nb);
@@ -535,6 +536,7 @@ function mainLineFollowing(nb, minVals, maxVals)
         else
             disp("NOW THE ROBOT SHOULD BE BACK AT THE BEGINNING POINT!!!!!!!!!!!");
             setMotorsToZero(nb);
+            
             break;
         end
     end
@@ -580,17 +582,11 @@ function wallFollowing(nb, minVals, maxVals)
             nb.setMotor(2, 11.5);
         end
     end
+   
     
-    % 3. 전진 준비
-    kickMotors(nb);
-    % nb.setMotor(1, 10.8);
-    % nb.setMotor(2, 9);
-    % pause(0.1);
-    
-    % 4. 벽 따라가기 시작
+    % 3. 벽 따라가기 시작
     while true
         leftDistance = nb.ultrasonicRead1();
-        frontDistance = nb.ultrasonicRead2();
         detectDark = allDark(nb);                % 반사센서 검정 판독
     
         fprintf("Left distance: %.2f mm\n", leftDistance);
@@ -603,26 +599,26 @@ function wallFollowing(nb, minVals, maxVals)
         elseif leftDistance > 700
             nb.setMotor(1, 12);
             nb.setMotor(2, -11);
-            if frontDistance < 1200
-                turnRight45(nb);
-            end
+            % if frontDistance < 1200
+            %     turnRight45(nb);
+            % end
     
-        elseif leftDistance > 300 && leftDistance <= 700
+        elseif leftDistance > 300 && leftDistance <= 700 || leftDistance == 0
             disp("Too far from wall — adjusting LEFT");
             % kickMotors(nb);
-            nb.setMotor(1, 9.5);  % 오른쪽 바퀴 빠르게
-            nb.setMotor(2, 8);   % 왼쪽 바퀴 느리게
+            nb.setMotor(1, 10.9);  % 오른쪽 바퀴 빠르게
+            nb.setMotor(2, 8.9);   % 왼쪽 바퀴 느리게
             % pause(0.15);
     
-        elseif leftDistance < 220
+        elseif leftDistance < 175
             disp("Too close to wall — adjusting RIGHT");
             % kickMotors(nb);
-            nb.setMotor(1, 8);   % 오른쪽 바퀴 느리게
-            nb.setMotor(2, 9.5);  % 왼쪽 바퀴 빠르게
+            nb.setMotor(1, 8.5);   % 오른쪽 바퀴 느리게
+            nb.setMotor(2, 10);  % 왼쪽 바퀴 빠르게
     
         else
             % 정면 유지
-            nb.setMotor(1, 9);
+            nb.setMotor(1, 10.5);
             nb.setMotor(2, 9);
         end
     
@@ -682,13 +678,23 @@ function odometry(nb)
         val = val + abs(nb.encoderRead(2).counts);
         turnRight45(nb);
 
+        kickMotors(nb);
+        nb.setMotor(1,11);
+        nb.setMotor(2,10);
+        pause(0.75);
+
         while true
             colorConfirm = nb.colorRead();
             confirmBlue = colorConfirm.blue;
-            nb.setMotor(1,11);
+            nb.setMotor(1,10.8);
             nb.setMotor(2,10);
             
-            if abs(confirmBlue - blue) < 20
+            if abs(confirmBlue - blue) < 10
+                kickMotors(nb);
+                nb.setMotor(1,10.8);
+                nb.setMotor(2,10);
+                pause(0.5);
+
                 setMotorsToZero(nb);
                 disp("Confirmed Blue target.");
                 break;
@@ -733,47 +739,50 @@ function lineFollowing(nb, minVals, maxVals)
 
         if detectDark == 1
             setMotorsToZero(nb);
+            disp("검정색 감지됨. line following 끝!!!")
             break;
-        end
+        
 
         % Exit condition: if robot lost the line a lot
         elseif sum(raw < 300) == 6
             disp("OUT OF TRACK!!!");
             nb.setMotor(1, -12);
             nb.setMotor(2, -12);
-            pause(0.4);
+            pause(0.3);
             break;
-        end
+        
 
         % ifelse 이용한 피드백
         elseif sum(raw(1:5) < 300) == 5 && raw(6) > 300
             nb.setMotor(1, 0);   
             nb.setMotor(2, 10.5);         
         elseif sum(raw(2:6) < 300) == 5 && raw(1) > 300
-            nb.setMotor(1, 11);  
+            nb.setMotor(1, 10.5);  
             nb.setMotor(2, 0);
             
         % basic error-based feedback
         elseif abs(error) < 0.25
-            nb.setMotor(1, 10.5);
+            nb.setMotor(1, 10);
             nb.setMotor(2, 9);
+
         elseif error >= 0.25 && error < 0.5
-            nb.setMotor(1, 9.5);
+            nb.setMotor(1, 9.8);
             nb.setMotor(2, 10);
         elseif error >= 0.5 && error < 1
             nb.setMotor(1, 9);
-            nb.setMotor(2, 11);
+            nb.setMotor(2, 10.5);
         elseif error >= 1 && error < 7
             nb.setMotor(1, 8.5);
             nb.setMotor(2, 12);
+
         elseif error <= -0.25 && error > -0.5
-            nb.setMotor(1, 11);
+            nb.setMotor(1, 10.9);
             nb.setMotor(2, 9);
         elseif error <= -0.5 && error > -1
             nb.setMotor(1, 11.5);
-            nb.setMotor(2, 8.5);
+            nb.setMotor(2, 8.4);
         elseif error <= -1 && error > -7
-            nb.setMotor(1, 12);
+            nb.setMotor(1, 12.5);
             nb.setMotor(2, 8);
         else
             disp("ERROR's TOO HIGH!!!");
@@ -792,7 +801,7 @@ function lineFollowingForWall(nb, minVals, maxVals)
     while true
         % For the approach to the wall
         front = nb.ultrasonicRead2();
-        tragetDistance = 300;
+        tragetDistance = 330;
 
         vals = nb.reflectanceRead();
         raw = [vals.one, vals.two, vals.three, vals.four, vals.five, vals.six];
@@ -836,25 +845,27 @@ function lineFollowingForWall(nb, minVals, maxVals)
             
         % basic error-based feedback
         elseif abs(error) < 0.25
-            nb.setMotor(1, 10.5);
+            nb.setMotor(1, 10);
             nb.setMotor(2, 9);
+
         elseif error >= 0.25 && error < 0.5
-            nb.setMotor(1, 9.5);
+            nb.setMotor(1, 9.8);
             nb.setMotor(2, 10);
         elseif error >= 0.5 && error < 1
             nb.setMotor(1, 9);
-            nb.setMotor(2, 11);
+            nb.setMotor(2, 10.5);
         elseif error >= 1 && error < 7
             nb.setMotor(1, 8.5);
             nb.setMotor(2, 12);
+
         elseif error <= -0.25 && error > -0.5
-            nb.setMotor(1, 11);
+            nb.setMotor(1, 10.9);
             nb.setMotor(2, 9);
         elseif error <= -0.5 && error > -1
             nb.setMotor(1, 11.5);
-            nb.setMotor(2, 8.5);
+            nb.setMotor(2, 8.4);
         elseif error <= -1 && error > -7
-            nb.setMotor(1, 12);
+            nb.setMotor(1, 12.5);
             nb.setMotor(2, 8);
         else
             disp("ERROR's TOO HIGH!!!");
@@ -990,8 +1001,8 @@ end
 function turnTillLine(nb)
     nb.initReflectance();
     threshold = 300;    % Adjust threshold as needed
-    nb.setMotor(1, 12);
-    nb.setMotor(2, -11);
+    nb.setMotor(1, 11);
+    nb.setMotor(2, -10);
     pause(1);
     while true
         vals = nb.reflectanceRead();
@@ -1043,10 +1054,10 @@ end
 
 function turnOffLine(nb)
     % 벗어나기 위해 앞으로가야함, 모터 속도 설정
-    nb.setMotor(1, 12);
-    nb.setMotor(2, 11);
+    nb.setMotor(1, 10.8);
+    nb.setMotor(2, 9);
     % 몇초동안 갈지 설정, 테스트해봐야함
-    pause(0.2);
+    pause(0.3);
     % 모터정지, 여기서 reflectance array가 가로줄에서 벗어나야함
     setMotorsToZero(nb);
 end
@@ -1061,27 +1072,26 @@ end
 % 과하면은 튀어나가므로 속도를 굉장히 짧게 가져가야함
 % 아마 안쓰일듯...?
 function kickMotors(nb)
-    nb.setMotor(1, 20);    % ← 테스트 해보고 높은값 넣기
-    nb.setMotor(2, 20);  
-    pause(0.001);            % 0.03초동안 순간적으로 빠르게 모터 가동
+    nb.setMotor(1, 15);    % ← 테스트 해보고 높은값 넣기
+    nb.setMotor(2, 15);  
+    pause(0.005);            % 0.03초동안 순간적으로 빠르게 모터 가동
 end
 
 
 %  approachWall(): drives in a straight line until the front 
 % ultrasonic sensor reads below a certain value.
 function approachWall(nb, minVals, maxVals)
-    targetDistance = 320;  % 조금 더 줄여보기
-    scaleFactor = 1;        % Might not need this
+    targetDistance = 330;  % 조금 더 줄여보기
 
     kickMotors(nb);
 
     while true
-        front = nb.ultrasonicRead2() * scaleFactor;
+        front = nb.ultrasonicRead2();
         %         fprintf('front dist = %0.0f' ,front);
 
         % Uncomment this if you need to debug
         % fprintf('Current front value is:%.2f\n', front);
-        if front < targetDistance
+        if front <= targetDistance
             setMotorsToZero(nb);
             break;  % When wall reached
         else
@@ -1100,12 +1110,11 @@ end
 function result = allDark(nb)
     nb.initReflectance();
     read = nb.reflectanceRead();
-    % readings = [read.one, read.two, read.three, read.four, read.five, read.six];
+    readings = [read.one, read.two, read.three, read.four, read.five, read.six];
 
     % % if all readings are black, then return 1
-    % darkCount = sum(readings > 300);
-    % result = (darkCount == 6);
-    if read.one > 300 && read.two > 300 && read.three > 300 && read.four > 300 && read.five > 300 && read.six > 300
+    darkCount = sum(readings > 300);
+    if darkCount > 5
         result = 1;
     else
         result = 0;
