@@ -152,77 +152,79 @@ while ~confirmed
         disp("Gestures did not match. Try again.");
     end
 end
-%% EXECUTE BASED ON GESTURE
+
+
+% EXECUTE BASED ON GESTURE
 % When gesture is 0
 gesture = 0;
 
 if gesture == 0
 
-    % disp("Path 0: LINE → WALL → COLOR");
-    % 
-    % % Line Following
-    % % Turn left for the line following track
-    % nb.setMotor(1, 13);
-    % pause(0.7);
-    % while true
-    %     vals = nb.reflectanceRead();
-    %     nb.setMotor(1, 13);
-    %     if (vals.five > 300 || vals.four > 300)
-    %         setMotorsToZero(nb);
-    %         break;
-    %     end
-    % end
-    % 
-    % 
-    % % Main line tracking function 
-    % mainLineFollowing(nb, minVals, maxVals);
-    % % Finishes at the starting position, the horizontal line now   
-    % 
-    % disp("END OF MAIN LINE FOLLOWING");
-    % 
-    % 
-    % disp("여기까지 왔다111111111111111111111111111111111111111111111111111111");
-    % 
-    % 
-    % setMotorsToZero(nb);
-    % pause(0.5);
-    % 
-    % % Should move forward till the next horizontal line
-    % turnOffLine(nb);
-    % lineFollowing(nb,minVals, maxVals);
-    % % Now it should be positioned at the horiz. line right before the
-    % % wall following
-    % 
-    % 
-    % disp("여기까지 왔다222222222222222222222222222222222222222222222222222222");
-    % 
-    % 
-    % % Main wall following function
-    % wallFollowing(nb, minVals, maxVals);
-    % 
-    % 
-    % disp("여기까지 왔다333333333333333333333333333333333333333333333333333333");
-    % 
-    % 
-    % % Turn Right
-    % nb.setMotor(2, 12);
-    % pause(0.7);
-    % while true
-    %     vals = nb.reflectanceRead();
-    %     nb.setMotor(2, 12);
-    %     if (vals.three > 300 || vals.four > 300 || vals.five > 300)
-    %         setMotorsToZero(nb);
-    %         break;
-    %     end
-    % end
-    % % Should be on the track of the line
-    % 
-    % 
-    % lineFollowing(nb, minVals, maxVals);
-    % 
-    % 
-    % disp("wall following 시작지점, 다시 직진해야해 444444444444444444444444444");
-    % 
+    disp("Path 0: LINE → WALL → COLOR");
+    
+    % Line Following
+    % Turn left for the line following track
+    nb.setMotor(1, 13);
+    pause(0.7);
+    while true
+        vals = nb.reflectanceRead();
+        nb.setMotor(1, 13);
+        if (vals.five > 300 || vals.four > 300)
+            setMotorsToZero(nb);
+            break;
+        end
+    end
+    
+    
+    % Main line tracking function 
+    mainLineFollowing(nb, minVals, maxVals);
+    % Finishes at the starting position, the horizontal line now   
+    
+    disp("END OF MAIN LINE FOLLOWING");
+    
+    
+    disp("여기까지 왔다111111111111111111111111111111111111111111111111111111");
+    
+    
+    setMotorsToZero(nb);
+    pause(0.5);
+    
+    % Should move forward till the next horizontal line
+    turnOffLine(nb);
+    lineFollowing(nb,minVals, maxVals);
+    % Now it should be positioned at the horiz. line right before the
+    % wall following
+    
+    
+    disp("여기까지 왔다222222222222222222222222222222222222222222222222222222");
+    
+    
+    % Main wall following function
+    wallFollowing(nb, minVals, maxVals);
+    
+    
+    disp("여기까지 왔다333333333333333333333333333333333333333333333333333333");
+    
+    
+    % Turn Right
+    nb.setMotor(2, 12);
+    pause(0.7);
+    while true
+        vals = nb.reflectanceRead();
+        nb.setMotor(2, 12);
+        if (vals.three > 300 || vals.four > 300 || vals.five > 300)
+            setMotorsToZero(nb);
+            break;
+        end
+    end
+    % Should be on the track of the line
+    
+    
+    lineFollowing(nb, minVals, maxVals);
+    
+    
+    disp("wall following 시작지점, 다시 직진해야해 444444444444444444444444444");
+    
 
     kickMotors(nb);
     turnOffLine(nb);
@@ -259,9 +261,79 @@ if gesture == 0
 % When gesture is 1
 
 elseif gesture == 1
+
     disp("Path 1: WALL → LINE → COLOR");
-    wallFollowing(nb);
+
+    % Turn right for wall following
+    nb.setMotor(2, 12);
+    pause(0.7);
+    while true
+        vals = nb.reflectanceRead();
+        nb.setMotor(2, 12);
+        if (vals.three > 300 || vals.four > 300 || vals.five > 300)
+            setMotorsToZero(nb);
+            break;
+        end
+    end
+
+    lineFollowing(nb,minVals, maxVals);
+    % Now it should be positioned at the horiz. line right before the
+    % wall following
+
+
+
+    % Main wall following function
+    wallFollowing(nb, minVals, maxVals);
+
+    % Turn Right
+    nb.setMotor(2, 12);
+    pause(0.7);
+    while true
+        vals = nb.reflectanceRead();
+        nb.setMotor(2, 12);
+        if (vals.three > 300 || vals.four > 300 || vals.five > 300)
+            setMotorsToZero(nb);
+            break;
+        end
+    end
+    % Should be on the track of the line
+
     lineFollowing(nb, minVals, maxVals);
+
+    kickMotors(nb);
+    turnOffLine(nb);
+    lineFollowing(nb,minVals, maxVals);
+    pause(0.5);
+
+    % Should be at the starting point
+
+    kickMotors(nb);
+    turnOffLine(nb);
+
+    mainLineFollowing(nb, minVals, maxVals);
+    pause(1);
+
+
+
+    % Now heading to odometry
+    nb.setMotor(1, 13);
+    pause(0.7);
+    while true
+        vals = nb.reflectanceRead();
+        nb.setMotor(1, 13);
+        if (vals.five > 300 || vals.four > 300)
+            setMotorsToZero(nb);
+            break;
+        end
+    end
+
+    lineFollowing(nb, minVals, maxVals);
+
+    turnOffLine(nb);
+    setMotorsToZero(nb);
+    pause(0.3);
+    odometry(nb);
+
 end
 
 % ****************************************************** End of Main Code
@@ -658,14 +730,24 @@ function odometry(nb)
         val = 0;
         val = val + abs(nb.encoderRead(1).counts);
         turnLeft45(nb);
+
+        kickMotors(nb);
+        nb.setMotor(1,11);
+        nb.setMotor(2,10);
+        pause(0.75);
         
         while true
             colorConfirm = nb.colorRead();
             confirmRed = colorConfirm.red;
-            nb.setMotor(1,11);
+            nb.setMotor(1,10.8);
             nb.setMotor(2,10);
             
-            if abs(confirmRed - red) < 20
+            if abs(confirmRed - red) < 10
+                kickMotors(nb);
+                nb.setMotor(1,10.8);
+                nb.setMotor(2,10);
+                pause(0.5);
+                
                 setMotorsToZero(nb);
                 disp("Confirmed RED target.");
                 break;
